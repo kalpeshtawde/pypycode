@@ -121,6 +121,7 @@ export default function ProblemsPage() {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [allProblemsForStats, setAllProblemsForStats] = useState<Problem[]>([]);
   const [solvedProblems, setSolvedProblems] = useState<string[]>([]);
+  const [solvedLoaded, setSolvedLoaded] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
     () => localStorage.getItem("selectedProjectId") ?? ""
@@ -187,6 +188,11 @@ export default function ProblemsPage() {
     const trimmedSearch = searchQuery.trim();
 
     if (difficulty === "solved") {
+      // The solved list is filtered against /submissions/all, which loads
+      // separately. Wait for it instead of rendering an empty list; the
+      // filter effect re-runs once solvedLoaded flips.
+      if (token && !solvedLoaded) return;
+
       if (!token) {
         setProblems([]);
         setPagination({
@@ -497,7 +503,18 @@ export default function ProblemsPage() {
     // On first run, honour the page restored from the URL. Afterwards, any
     // filter change resets to page 1. Comparing a key keeps this correct under
     // StrictMode's double-invoked effects.
-    const filterKey = JSON.stringify([sortBy, sortOrder, filter, searchQuery, selectedProjectId, selectedTags]);
+    const filterKey = JSON.stringify([
+      sortBy,
+      sortOrder,
+      filter,
+      searchQuery,
+      selectedProjectId,
+      selectedTags,
+      // "solved" is filtered client-side against /submissions/all, so the
+      // list must be refetched when that data lands (e.g. browser back).
+      filter === "solved" ? solvedLoaded : null,
+      Boolean(token),
+    ]);
     if (prevFilterKeyRef.current === filterKey) return;
     const isFirstRun = prevFilterKeyRef.current === null;
     prevFilterKeyRef.current = filterKey;
@@ -508,7 +525,7 @@ export default function ProblemsPage() {
     }
     setCurrentPage(1);
     fetchProblems(1, sortBy, sortOrder, filter);
-  }, [sortBy, sortOrder, filter, searchQuery, selectedProjectId, selectedTags]);
+  }, [sortBy, sortOrder, filter, searchQuery, selectedProjectId, selectedTags, solvedLoaded, token]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -553,6 +570,7 @@ export default function ProblemsPage() {
 
   useEffect(() => {
     if (!token) return;
+    setSolvedLoaded(false);
     const params = new URLSearchParams();
     if (selectedProjectId) {
       params.set("projectId", selectedProjectId);
@@ -576,9 +594,11 @@ export default function ProblemsPage() {
           .map(([problemId, _]) => problemId);
         
         setSolvedProblems(acceptedProblemIds);
+        setSolvedLoaded(true);
       })
       .catch(() => {
         setSolvedProblems([]);
+        setSolvedLoaded(true);
       });
   }, [token, selectedProjectId]);
 
