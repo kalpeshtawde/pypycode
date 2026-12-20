@@ -374,3 +374,39 @@ function updateOrCreateLinkTag(rel: string, href: string) {
   }
   tag.href = href;
 }
+
+export const getAlgorithmsMetadata = (): SEOMetadata => ({
+  title: `Algorithms & Data Structures Reference | ${SITE_NAME}`,
+  description:
+    "Sorting algorithms and core data structures explained with definitions, worked diagrams, Python examples, complexity tables and when to use each one.",
+  keywords: [
+    "sorting algorithms",
+    "data structures",
+    "python algorithms",
+    "big o complexity",
+    "trie",
+    "binary search tree",
+    "graph",
+    "interview preparation",
+  ],
+  canonical: `${SITE_URL}/algorithms`,
+  ogType: "website",
+});
+
+export const getAlgorithmMetadata = (entry: {
+  name: string;
+  slug: string;
+  tagline: string;
+  categoryTitle: string;
+}): SEOMetadata => {
+  const title = `${entry.name} — ${entry.categoryTitle} | ${SITE_NAME}`;
+  return {
+    title,
+    description: truncate(`${entry.name}: ${entry.tagline}`, 160),
+    keywords: [entry.name.toLowerCase(), entry.categoryTitle.toLowerCase(), "python", "complexity"],
+    canonical: `${SITE_URL}/algorithms/${entry.slug}`,
+    ogTitle: title,
+    ogDescription: truncate(entry.tagline, 160),
+    ogType: "article",
+  };
+};

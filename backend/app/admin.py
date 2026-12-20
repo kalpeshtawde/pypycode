@@ -18,6 +18,12 @@ from app.models import (
     PerfTestConfig,
     Subscription,
     StripeWebhookEvent,
+    Algorithm,
+    AlgorithmAttribute,
+    AlgorithmCategory,
+    AlgorithmComplexity,
+    AlgorithmDiagram,
+    AlgorithmStep,
 )
 
 ADMIN_PANEL_USERNAME = (os.environ.get("ADMIN_PANEL_USERNAME") or "").strip()
@@ -290,6 +296,47 @@ class DashboardView(AdminPanelProtected, AdminIndexView):
         )
 
 
+class AlgorithmCategoryAdmin(ProtectedModelView):
+    column_list = ['slug', 'title', 'sort_order', 'updated_at']
+    column_searchable_list = ['slug', 'title']
+    column_sortable_list = ['sort_order', 'slug']
+    form_excluded_columns = ['algorithms', 'created_at', 'updated_at']
+
+
+class AlgorithmAdmin(ProtectedModelView):
+    column_list = ['slug', 'name', 'category', 'sort_order', 'is_published', 'updated_at']
+    column_searchable_list = ['slug', 'name', 'tagline', 'definition']
+    column_sortable_list = ['name', 'sort_order', 'is_published']
+    column_filters = ['category.slug', 'is_published']
+    form_excluded_columns = [
+        'steps', 'diagrams', 'complexities', 'attributes', 'created_at', 'updated_at',
+    ]
+
+
+class AlgorithmStepAdmin(ProtectedModelView):
+    column_list = ['algorithm', 'position', 'title']
+    column_sortable_list = ['algorithm', 'position']
+    form_excluded_columns = ['created_at']
+
+
+class AlgorithmDiagramAdmin(ProtectedModelView):
+    column_list = ['algorithm', 'position', 'title']
+    column_sortable_list = ['algorithm', 'position']
+    form_excluded_columns = ['created_at']
+
+
+class AlgorithmComplexityAdmin(ProtectedModelView):
+    column_list = ['algorithm', 'position', 'label', 'value', 'tone']
+    column_sortable_list = ['algorithm', 'position']
+    form_excluded_columns = ['created_at']
+
+
+class AlgorithmAttributeAdmin(ProtectedModelView):
+    column_list = ['algorithm', 'position', 'label', 'value']
+    column_sortable_list = ['algorithm', 'position']
+    form_excluded_columns = ['created_at']
+
+
 def init_admin(app):
     admin = Admin(
         app,
@@ -309,6 +356,12 @@ def init_admin(app):
     admin.add_view(PerfTestConfigAdmin(PerfTestConfig, db.session, name='Performance Config', endpoint='perf-config'))
     admin.add_view(SubscriptionAdmin(Subscription, db.session, name='Subscriptions', endpoint='subscriptions'))
     admin.add_view(StripeWebhookEventAdmin(StripeWebhookEvent, db.session, name='Stripe Webhook Events', endpoint='stripe-webhook-events'))
+    admin.add_view(AlgorithmCategoryAdmin(AlgorithmCategory, db.session, name='Algorithm Categories', endpoint='algorithm-categories'))
+    admin.add_view(AlgorithmAdmin(Algorithm, db.session, name='Algorithms', endpoint='algorithm-library'))
+    admin.add_view(AlgorithmStepAdmin(AlgorithmStep, db.session, name='Algorithm Steps', endpoint='algorithm-steps'))
+    admin.add_view(AlgorithmDiagramAdmin(AlgorithmDiagram, db.session, name='Algorithm Diagrams', endpoint='algorithm-diagrams'))
+    admin.add_view(AlgorithmComplexityAdmin(AlgorithmComplexity, db.session, name='Algorithm Complexities', endpoint='algorithm-complexities'))
+    admin.add_view(AlgorithmAttributeAdmin(AlgorithmAttribute, db.session, name='Algorithm Attributes', endpoint='algorithm-attributes'))
 
     @app.get("/admin/perf/jmeter.properties")
     @admin_panel_required

@@ -15,6 +15,8 @@ import PricingPage from "./pages/PricingPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import RequireAdmin from "./components/RequireAdmin";
+import AlgorithmsPage from "./pages/AlgorithmsPage";
+import AlgorithmDetailPage from "./pages/AlgorithmDetailPage";
 
 export default function App() {
   return (
@@ -25,6 +27,8 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="problems" element={<ProblemsPage />} />
           <Route path="problems/:slug" element={<ProblemPage />} />
+          <Route path="algorithms" element={<AlgorithmsPage />} />
+          <Route path="algorithms/:slug" element={<AlgorithmDetailPage />} />
           <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route path="auth" element={<AuthPage />} />
           <Route path="profile" element={<ProfilePage />} />

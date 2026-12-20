@@ -241,3 +241,15 @@ class FeatureFlag(db.Model):
     enabled = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+
+
+# Reference library (algorithms + data structures). Imported last so the models
+# above stay together; importing registers them on db.metadata for Alembic.
+from app.models.algorithms import (  # noqa: E402,F401
+    Algorithm,
+    AlgorithmAttribute,
+    AlgorithmCategory,
+    AlgorithmComplexity,
+    AlgorithmDiagram,
+    AlgorithmStep,
+)

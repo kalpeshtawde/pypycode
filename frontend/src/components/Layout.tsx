@@ -213,6 +213,12 @@ export default function Layout() {
               Problems
             </NavLink>
             <NavLink 
+              to="/algorithms" 
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              Algorithms
+            </NavLink>
+            <NavLink 
               to="/leaderboard" 
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >

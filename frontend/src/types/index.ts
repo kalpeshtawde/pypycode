@@ -168,3 +168,58 @@ export interface AdminUsersResponse {
   };
   summary: AdminUsersSummary;
 }
+
+export interface AlgorithmComplexity {
+  label: string;
+  value: string;
+  tone: "good" | "mid" | "bad" | null;
+  note: string | null;
+}
+
+export interface AlgorithmSummary {
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  categorySlug: string;
+  categoryTitle: string;
+  complexities: AlgorithmComplexity[];
+}
+
+export interface AlgorithmStep {
+  position: number;
+  title: string;
+  detail: string;
+}
+
+export interface AlgorithmDiagram {
+  position: number;
+  title: string;
+  caption: string | null;
+  html: string;
+}
+
+export interface AlgorithmAttribute {
+  label: string;
+  value: string;
+}
+
+export interface AlgorithmDetail extends AlgorithmSummary {
+  definition: string;
+  pythonExample: string;
+  videoUrl: string | null;
+  videoTitle: string | null;
+  whenToUse: string[];
+  whenNotToUse: string[];
+  interviewNote: string | null;
+  steps: AlgorithmStep[];
+  diagrams: AlgorithmDiagram[];
+  attributes: AlgorithmAttribute[];
+}
+
+export interface AlgorithmCategory {
+  slug: string;
+  title: string;
+  description: string | null;
+  count: number;
+}

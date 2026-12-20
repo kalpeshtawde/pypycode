@@ -204,3 +204,144 @@
     background: var(--row-solved-hover-bg);
   }
 }
+
+/*
+ * Diagram primitives for the algorithm library. The markup lives in the
+ * database (algorithm_diagrams.html) and is injected with
+ * dangerouslySetInnerHTML, so these classes must be global rather than
+ * Tailwind utilities compiled from source.
+ */
+.dg-canvas {
+  background: var(--bg-sunken);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 16px;
+  overflow-x: auto;
+}
+
+.dg-cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dg-cell {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.dg-cell.hot {
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+  box-shadow: 0 0 0 3px var(--tag-bg);
+}
+
+.dg-arrow {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 8px;
+  color: var(--text-faint);
+  font-size: 15px;
+}
+
+.dg-buckets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dg-bucket {
+  flex: 1 1 92px;
+  min-width: 92px;
+  border-radius: 12px;
+  padding: 10px;
+  background: rgba(5, 150, 105, 0.08);
+  border: 1.5px solid rgba(5, 150, 105, 0.28);
+}
+
+.dark .dg-bucket {
+  background: rgba(52, 211, 153, 0.1);
+  border-color: rgba(52, 211, 153, 0.32);
+}
+
+.dg-bucket-label {
+  margin-bottom: 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+
+.dg-bucket .dg-cells {
+  gap: 4px;
+}
+
+.dg-bucket .dg-cell {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+.dg-note {
+  margin-top: 10px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+
+.dg-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dg-node {
+  min-width: 38px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 13px;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+.dg-link {
+  color: var(--text-faint);
+  font-family: "JetBrains Mono", monospace;
+}
+
+.dg-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+
+.dg-col .dg-cell {
+  min-width: 46px;
+}
+
+.dg-ascii {
+  margin: 0;
+  overflow-x: auto;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  white-space: pre;
+}
