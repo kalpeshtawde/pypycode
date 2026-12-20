@@ -3,13 +3,19 @@ set -euo pipefail
 
 COMPOSE_FILE="docker-compose.prod.yml"
 
+# Images are built and published by CI (see .github/workflows/deploy.yml); this
+# host only pulls them. That keeps deploys reproducible and avoids building on
+# the server. IMAGE_TAG is the commit SHA passed by the workflow.
+REGISTRY="${REGISTRY:-ghcr.io/kalpeshtawde}"
+IMAGE_TAG="${IMAGE_TAG:-latest}"
+
 usage() {
   cat <<EOF
 Usage: ./scripts/deploy.sh <mode>
 
 Modes:
-  frontend-fast  Build frontend static assets and refresh nginx only (fastest)
-  full-stack     Rebuild api/worker/frontend stack, then run DB migrations
+  frontend-fast  Refresh nginx with the CI-built frontend assets (fastest)
+  full-stack     Pull api/worker/vega images, restart services, run migrations
 
 Examples:
   ./scripts/deploy.sh frontend-fast
@@ -25,14 +31,15 @@ require_env_file() {
 }
 
 ensure_sandbox_image() {
-  # Code execution fails without this image, and it is not published to any
-  # registry, so every host has to build it locally.
+  # Code execution fails without this image. It is published by CI, so pull it
+  # rather than building it here.
   if docker image inspect pypycode-sandbox:latest >/dev/null 2>&1; then
     echo "→ Sandbox image present"
-  else
-    echo "→ Building sandbox image..."
-    docker build -t pypycode-sandbox:latest ./sandbox
+    return
   fi
+  echo "→ Pulling sandbox image ($IMAGE_TAG)..."
+  docker pull "$REGISTRY/pypycode-sandbox:$IMAGE_TAG"
+  docker tag "$REGISTRY/pypycode-sandbox:$IMAGE_TAG" pypycode-sandbox:latest
 }
 
 deploy_frontend_fast() {
@@ -52,8 +59,11 @@ deploy_full_stack() {
   echo "🚀 Full-stack deploy"
   ensure_sandbox_image
 
-  echo "→ Building and starting production services..."
-  docker compose -f "$COMPOSE_FILE" up -d --build api worker vega nginx redis
+  echo "→ Pulling production images ($IMAGE_TAG)..."
+  docker compose -f "$COMPOSE_FILE" pull api worker vega
+
+  echo "→ Starting production services..."
+  docker compose -f "$COMPOSE_FILE" up -d --no-build api worker vega nginx redis
 
   echo "→ Running migrations..."
   docker compose -f "$COMPOSE_FILE" exec api flask --app app db upgrade
