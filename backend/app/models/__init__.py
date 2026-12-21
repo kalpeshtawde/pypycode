@@ -253,3 +253,12 @@ from app.models.algorithms import (  # noqa: E402,F401
     AlgorithmDiagram,
     AlgorithmStep,
 )
+
+# System design reference library.
+from app.models.system_design import (  # noqa: E402,F401
+    SystemDesignAttribute,
+    SystemDesignCategory,
+    SystemDesignComponent,
+    SystemDesignDiagram,
+    SystemDesignSection,
+)

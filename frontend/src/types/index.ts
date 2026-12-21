@@ -223,3 +223,47 @@ export interface AlgorithmCategory {
   description: string | null;
   count: number;
 }
+
+export interface SystemDesignAttribute {
+  label: string;
+  value: string;
+}
+
+export interface SystemDesignSummary {
+  id: string;
+  slug: string;
+  name: string;
+  tagline: string;
+  summary: string;
+  categorySlug: string;
+  categoryTitle: string;
+  attributes: SystemDesignAttribute[];
+}
+
+export interface SystemDesignSection {
+  position: number;
+  title: string;
+  body: string;
+  variant: "default" | "callout";
+}
+
+export interface SystemDesignDiagram {
+  position: number;
+  title: string;
+  caption: string | null;
+  html: string;
+}
+
+export interface SystemDesignDetail extends SystemDesignSummary {
+  videoUrl: string | null;
+  videoTitle: string | null;
+  sections: SystemDesignSection[];
+  diagrams: SystemDesignDiagram[];
+}
+
+export interface SystemDesignCategory {
+  slug: string;
+  title: string;
+  description: string | null;
+  count: number;
+}

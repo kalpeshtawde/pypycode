@@ -410,3 +410,39 @@ export const getAlgorithmMetadata = (entry: {
     ogType: "article",
   };
 };
+
+export const getSystemDesignMetadata = (): SEOMetadata => ({
+  title: `System Design Reference | ${SITE_NAME}`,
+  description:
+    "System design building blocks explained: load balancers, caches, CDNs, queues, sharding, replication, rate limiting, circuit breakers and sagas, with diagrams and trade-offs.",
+  keywords: [
+    "system design",
+    "system design interview",
+    "load balancer",
+    "caching",
+    "sharding",
+    "replication",
+    "message queue",
+    "rate limiting",
+  ],
+  canonical: `${SITE_URL}/system-design`,
+  ogType: "website",
+});
+
+export const getSystemDesignComponentMetadata = (entry: {
+  name: string;
+  slug: string;
+  tagline: string;
+  categoryTitle: string;
+}): SEOMetadata => {
+  const title = `${entry.name} — System Design | ${SITE_NAME}`;
+  return {
+    title,
+    description: truncate(`${entry.name}: ${entry.tagline}`, 160),
+    keywords: [entry.name.toLowerCase(), "system design", entry.categoryTitle.toLowerCase()],
+    canonical: `${SITE_URL}/system-design/${entry.slug}`,
+    ogTitle: title,
+    ogDescription: truncate(entry.tagline, 160),
+    ogType: "article",
+  };
+};

@@ -345,3 +345,55 @@
   color: var(--text-secondary);
   white-space: pre;
 }
+
+/* System design diagram primitives (boxes, flows, stacked layers). */
+.dg-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dg-flow + .dg-flow {
+  margin-top: 10px;
+}
+
+.dg-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 96px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-strong);
+}
+
+.dg-box-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dg-box-sub {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.dg-arrow-inline {
+  color: var(--text-faint);
+  font-family: "JetBrains Mono", monospace;
+}
+
+.dg-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.dg-stack .dg-box {
+  width: 100%;
+  max-width: 320px;
+}

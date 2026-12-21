@@ -24,6 +24,11 @@ from app.models import (
     AlgorithmComplexity,
     AlgorithmDiagram,
     AlgorithmStep,
+    SystemDesignAttribute,
+    SystemDesignCategory,
+    SystemDesignComponent,
+    SystemDesignDiagram,
+    SystemDesignSection,
 )
 
 ADMIN_PANEL_USERNAME = (os.environ.get("ADMIN_PANEL_USERNAME") or "").strip()
@@ -337,6 +342,39 @@ class AlgorithmAttributeAdmin(ProtectedModelView):
     form_excluded_columns = ['created_at']
 
 
+class SystemDesignCategoryAdmin(ProtectedModelView):
+    column_list = ['slug', 'title', 'sort_order', 'updated_at']
+    column_searchable_list = ['slug', 'title']
+    column_sortable_list = ['sort_order', 'slug']
+    form_excluded_columns = ['components', 'created_at', 'updated_at']
+
+
+class SystemDesignComponentAdmin(ProtectedModelView):
+    column_list = ['slug', 'name', 'category', 'sort_order', 'is_published', 'updated_at']
+    column_searchable_list = ['slug', 'name', 'tagline', 'summary']
+    column_sortable_list = ['name', 'sort_order', 'is_published']
+    column_filters = ['category.slug', 'is_published']
+    form_excluded_columns = ['sections', 'diagrams', 'attributes', 'created_at', 'updated_at']
+
+
+class SystemDesignSectionAdmin(ProtectedModelView):
+    column_list = ['component', 'position', 'title', 'variant']
+    column_sortable_list = ['component', 'position']
+    form_excluded_columns = ['created_at']
+
+
+class SystemDesignDiagramAdmin(ProtectedModelView):
+    column_list = ['component', 'position', 'title']
+    column_sortable_list = ['component', 'position']
+    form_excluded_columns = ['created_at']
+
+
+class SystemDesignAttributeAdmin(ProtectedModelView):
+    column_list = ['component', 'position', 'label', 'value']
+    column_sortable_list = ['component', 'position']
+    form_excluded_columns = ['created_at']
+
+
 def init_admin(app):
     admin = Admin(
         app,
@@ -362,6 +400,11 @@ def init_admin(app):
     admin.add_view(AlgorithmDiagramAdmin(AlgorithmDiagram, db.session, name='Algorithm Diagrams', endpoint='algorithm-diagrams'))
     admin.add_view(AlgorithmComplexityAdmin(AlgorithmComplexity, db.session, name='Algorithm Complexities', endpoint='algorithm-complexities'))
     admin.add_view(AlgorithmAttributeAdmin(AlgorithmAttribute, db.session, name='Algorithm Attributes', endpoint='algorithm-attributes'))
+    admin.add_view(SystemDesignCategoryAdmin(SystemDesignCategory, db.session, name='System Design Categories', endpoint='system-design-categories'))
+    admin.add_view(SystemDesignComponentAdmin(SystemDesignComponent, db.session, name='System Design Components', endpoint='system-design-components'))
+    admin.add_view(SystemDesignSectionAdmin(SystemDesignSection, db.session, name='System Design Sections', endpoint='system-design-sections'))
+    admin.add_view(SystemDesignDiagramAdmin(SystemDesignDiagram, db.session, name='System Design Diagrams', endpoint='system-design-diagrams'))
+    admin.add_view(SystemDesignAttributeAdmin(SystemDesignAttribute, db.session, name='System Design Attributes', endpoint='system-design-attributes'))
 
     @app.get("/admin/perf/jmeter.properties")
     @admin_panel_required

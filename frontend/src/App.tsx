@@ -17,6 +17,8 @@ import AdminUsersPage from "./pages/AdminUsersPage";
 import RequireAdmin from "./components/RequireAdmin";
 import AlgorithmsPage from "./pages/AlgorithmsPage";
 import AlgorithmDetailPage from "./pages/AlgorithmDetailPage";
+import SystemDesignPage from "./pages/SystemDesignPage";
+import SystemDesignDetailPage from "./pages/SystemDesignDetailPage";
 
 export default function App() {
   return (
@@ -29,6 +31,8 @@ export default function App() {
           <Route path="problems/:slug" element={<ProblemPage />} />
           <Route path="algorithms" element={<AlgorithmsPage />} />
           <Route path="algorithms/:slug" element={<AlgorithmDetailPage />} />
+          <Route path="system-design" element={<SystemDesignPage />} />
+          <Route path="system-design/:slug" element={<SystemDesignDetailPage />} />
           <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route path="auth" element={<AuthPage />} />
           <Route path="profile" element={<ProfilePage />} />
