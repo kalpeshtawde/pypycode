@@ -56,6 +56,7 @@ class Algorithm(db.Model):
     video_url = db.Column(db.String(512), nullable=True)
     video_title = db.Column(db.String(256), nullable=True)
     python_example = db.Column(db.Text, nullable=False)
+    notes = db.Column(db.Text, nullable=True)
     when_to_use = db.Column(db.JSON, nullable=False, default=list)
     when_not_to_use = db.Column(db.JSON, nullable=False, default=list)
     interview_note = db.Column(db.Text, nullable=True)

@@ -497,6 +497,13 @@ def seed() -> None:
             component.sort_order = per_category[category.slug]
             component.is_published = True
 
+            # Clear and flush first so the (component_id, position) unique
+            # constraints do not collide with the rows being replaced.
+            component.sections.clear()
+            component.diagrams.clear()
+            component.attributes.clear()
+            db.session.flush()
+
             component.sections = [
                 SystemDesignSection(position=i, title=title, body=body, variant=variant)
                 for i, (title, body, variant) in enumerate(spec["sections"])

@@ -207,6 +207,7 @@ export interface AlgorithmAttribute {
 export interface AlgorithmDetail extends AlgorithmSummary {
   definition: string;
   pythonExample: string;
+  notes: string | null;
   videoUrl: string | null;
   videoTitle: string | null;
   whenToUse: string[];

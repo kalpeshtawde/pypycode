@@ -26,6 +26,7 @@ def _detail(algorithm: Algorithm) -> dict:
         {
             "definition": algorithm.definition,
             "pythonExample": algorithm.python_example,
+            "notes": algorithm.notes,
             "videoUrl": algorithm.video_url,
             "videoTitle": algorithm.video_title,
             "whenToUse": algorithm.when_to_use or [],

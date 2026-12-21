@@ -93,6 +93,12 @@ CATEGORIES = [
         "sort_order": 1,
     },
     {
+        "slug": "graph-algorithms",
+        "title": "Graph Algorithms",
+        "description": "Traversal, shortest paths and spanning trees: BFS/DFS, Dijkstra, Bellman-Ford, topological sort, union-find, MST and A*.",
+        "sort_order": 3,
+    },
+    {
         "slug": "data-structures",
         "title": "Data Structures",
         "description": "The containers every interview builds on: arrays, lists, stacks, queues, hash tables, trees, heaps, tries and graphs — with the operations and costs that matter.",
@@ -1676,11 +1682,624 @@ distance from 0: [0, 1, 1, 2]""")),
 ]
 
 
+GRAPH_ALGORITHMS = [
+    {
+        "slug": "dijkstra-shortest-path",
+        "name": "Dijkstra's Algorithm",
+        "tagline": "Single-source shortest paths on non-negative weights, always expanding the closest unsettled node first.",
+        "definition": """Dijkstra's algorithm computes the shortest distance from one source to every other node in a weighted graph. It keeps a tentative distance for each node, starts with the source at 0 and everything else at infinity, and repeatedly settles the closest unsettled node, relaxing its outgoing edges.
+
+With a binary heap it runs in **O((V + E) log V)**. It requires **non-negative** edge weights: the moment an edge can be negative, a longer-looking path can later become cheaper, and the greedy settlement breaks.""",
+        "python_example": """import heapq
+
+
+def shortest_paths(n: int, edges: list[list[int]], src: int) -> list[int]:
+  graph = [[] for _ in range(n)]
+  for u, v, w in edges:
+    graph[u].append((v, w))
+
+  dist = [float('inf')] * n
+  dist[src] = 0
+  min_heap = [(0, src)]
+
+  while min_heap:
+    d, u = heapq.heappop(min_heap)
+    if d > dist[u]:
+      continue
+
+    for v, w in graph[u]:
+      new_dist = d + w
+      if new_dist < dist[v]:
+        dist[v] = new_dist
+        heapq.heappush(min_heap, (new_dist, v))
+
+  return [d if d != float('inf') else -1 for d in dist]""",
+        "notes": """### Why it has to be greedy
+
+Dijkstra always expands the **unsettled node with the smallest tentative distance**. That ordering is not an optimisation — it is what makes the algorithm correct. When a node is popped from the heap, no cheaper path to it can exist, so its distance is final and it never needs revisiting.
+
+### What happens if you pick a random node instead?
+
+Imagine you want to go from **A** to **C**:
+
+- Direct edge: `A → C` costs **10**
+- Detour: `A → B` costs **2**, and `B → C` costs **3**
+
+If you did not pick the smallest distance first, and instead processed **C (distance 10)** right away:
+
+1. You lock in C's distance as **10**, and relax C's neighbours using that wrong distance.
+2. Later you finally visit **B (distance 2)** and discover the path `A → B → C` costs only **5**.
+3. Everything you did after visiting C was based on the wrong distance, so you would have to **revisit C and recalculate all of its neighbours** — possibly repeatedly.
+
+By always picking the **smallest** node first, you are guaranteed to visit **B (2)** before **C (10)**. You discover the cheaper path to C (5) *before* C is ever processed, so each node is settled exactly once and the algorithm stays linear in the number of edges.
+
+### The invariant, stated precisely
+
+When a node is popped, every path to it must pass through some node that is still unsettled, and every such node already has a distance ≥ the popped one. With non-negative weights, appending more edges can only increase a path's cost, so no cheaper path can appear later. A negative edge breaks exactly this step — which is why Dijkstra is invalid there and Bellman-Ford exists.""",
+        "steps": [
+            ("Initialise", "Set dist[src] = 0, every other distance to infinity, and push (0, src) onto a min-heap."),
+            ("Pop the closest", "Take the node with the smallest tentative distance. If the popped distance is stale, skip it."),
+            ("Relax its edges", "For each neighbour, if d + w is smaller than its current distance, update it and push the new pair."),
+            ("Repeat until empty", "Settled nodes never change again, so each node is processed once; unreachable nodes keep infinity."),
+        ],
+        "diagrams": [
+            ("Two ways from A to C", "The detour is cheaper, and it is discovered first.",
+             _canvas(_ascii("""A --10----------------> C
+ \\                      ^
+  2                     |
+   \\                    |
+    v                   |
+    B --------3---------+
+
+A -> C        = 10
+A -> B -> C   = 2 + 3 = 5""") + _note("Processing B before C means C is settled at 5, not 10."))),
+            ("Expansion order", "The heap always yields the smallest distance.",
+             _canvas(_ascii("""heap: (0,A)
+pop A  dist: A=0            push B(2), C(10)
+pop B  dist: B=2            C: 2+3=5 < 10  -> update
+pop C  dist: C=5  (final)"""))),
+            ("Why negative edges break it", "A later edge can undercut a settled node.",
+             _canvas(_ascii("""A --1--> B --1--> C
+ \\                 ^
+  4                |
+   \\               |
+    D ----- -5 ----+
+
+settle C at 2, then D (4) offers 4 - 5 = -1  -> C was wrong"""))),
+        ],
+        "complexities": [
+            ("Best", "O((V + E) log V)", "Binary heap; each edge relaxed once.", "good"),
+            ("Average", "O((V + E) log V)", "Dominated by heap operations.", "good"),
+            ("Worst", "O((V + E) log V)", "Same bound; no input makes it quadratic.", "good"),
+            ("Space", "O(V + E)", "Distance array, heap and adjacency list.", "mid"),
+        ],
+        "attributes": [
+            ("Type", "Greedy, single-source"),
+            ("Weights", "Non-negative only"),
+            ("Structure", "Min-heap"),
+            ("Output", "Distance to every node"),
+        ],
+        "when_to_use": [
+            "Non-negative weighted graphs (roads, networks, costs)",
+            "Single source, all destinations (routing tables, network delay)",
+            "As the base for A* when you add a heuristic",
+        ],
+        "when_not_to_use": [
+            "Any negative edge weight — use Bellman-Ford",
+            "Unweighted graphs — plain BFS is simpler and O(V + E)",
+            "All-pairs shortest paths — Floyd-Warshall or repeated Dijkstra",
+        ],
+        "interview_note": "The two questions are *why does each node settle once?* (the greedy invariant) and *what breaks with negative weights?* (a settled node can later be undercut).",
+    },
+    {
+        "slug": "bfs-and-dfs",
+        "name": "BFS & DFS",
+        "tagline": "Two ways to walk a graph: breadth-first by levels with a queue, depth-first by branches with a stack.",
+        "definition": """Breadth-first search explores a graph level by level using a queue, so it finds the shortest path in an **unweighted** graph. Depth-first search follows one branch as far as possible using a stack (or recursion), which makes it the tool for connectivity, cycles and topological order.
+
+Both visit every vertex and edge once, so both are **O(V + E)**. The difference is the frontier they keep: BFS holds an entire level, DFS holds a single path.""",
+        "python_example": """from collections import deque
+
+
+def bfs(graph, start):
+    seen = {start}
+    queue = deque([start])
+    order, distance = [], {start: 0}
+
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for neighbour in graph[node]:
+            if neighbour not in seen:
+                seen.add(neighbour)
+                distance[neighbour] = distance[node] + 1
+                queue.append(neighbour)
+    return order, distance
+
+
+def dfs(graph, start):
+    seen, order = set(), []
+    stack = [start]
+
+    while stack:
+        node = stack.pop()
+        if node in seen:
+            continue
+        seen.add(node)
+        order.append(node)
+        for neighbour in reversed(graph[node]):
+            if neighbour not in seen:
+                stack.append(neighbour)
+    return order
+
+
+graph = {0: [1, 2], 1: [3], 2: [3], 3: []}
+print(bfs(graph, 0))   # ([0, 1, 2, 3], {0: 0, 1: 1, 2: 1, 3: 2})
+print(dfs(graph, 0))   # [0, 1, 3, 2]""",
+        "steps": [
+            ("Pick a frontier", "A queue for BFS (FIFO, level order) or a stack for DFS (LIFO, branch order)."),
+            ("Mark on push or pop", "Recording visited when you push prevents duplicates; when you pop it lets duplicates in but they are skipped."),
+            ("Expand", "Take the next node and push every unvisited neighbour."),
+            ("Finish", "BFS gives distances in an unweighted graph; DFS gives components, cycles and postorder."),
+        ],
+        "diagrams": [
+            ("Same graph, different orders", "Levels versus branches.",
+             _canvas(_ascii("""        0
+       / \\
+      1   2
+       \\ /
+        3
+
+BFS: 0 1 2 3      distances: 0,1,1,2
+DFS: 0 1 3 2      path-first"""))),
+            ("What the frontier holds", "BFS can hold a whole level; DFS holds one path.",
+             _canvas(_ascii("""BFS queue after 0:   [1, 2]        width of a level
+DFS stack after 0:   [2, 1]        one branch at a time
+                     (pop 1 -> push 3 -> pop 3 ...)"""))),
+        ],
+        "complexities": [
+            ("BFS", "O(V + E)", "Each vertex enqueued once, each edge scanned once.", "good"),
+            ("DFS", "O(V + E)", "Same bound with a stack or recursion.", "good"),
+            ("Space (BFS)", "O(V)", "The widest level can hold almost every node.", "mid"),
+            ("Space (DFS)", "O(V)", "Recursion depth up to V on a path graph.", "mid"),
+        ],
+        "attributes": [
+            ("Structure", "Queue (BFS) / stack (DFS)"),
+            ("Shortest path", "BFS, unweighted only"),
+            ("Cycles", "DFS detects them"),
+            ("Cost", "O(V + E) each"),
+        ],
+        "when_to_use": [
+            "BFS: shortest path in unweighted graphs, level order, flood fill",
+            "DFS: connectivity, cycle detection, topological sort, backtracking",
+            "Either: exploring an unknown graph once",
+        ],
+        "when_not_to_use": [
+            "Weighted shortest paths — use Dijkstra",
+            "Very deep graphs with recursion — DFS can overflow the stack",
+        ],
+        "interview_note": "State the complexity as O(V + E), and remember BFS only gives shortest paths when every edge costs the same.",
+    },
+    {
+        "slug": "bellman-ford",
+        "name": "Bellman-Ford",
+        "tagline": "Relax every edge V−1 times: handles negative weights and detects negative cycles.",
+        "definition": """Bellman-Ford computes single-source shortest paths by relaxing **all** edges V−1 times. After k rounds, every shortest path that uses at most k edges is correct; V−1 rounds cover any simple path.
+
+It costs **O(V · E)**, slower than Dijkstra, but it accepts **negative weights** and one extra round detects a reachable negative cycle — a loop that makes distances unbounded.""",
+        "python_example": """def bellman_ford(n, edges, src):
+    INF = float("inf")
+    dist = [INF] * n
+    dist[src] = 0
+
+    for _ in range(n - 1):
+        changed = False
+        for u, v, w in edges:
+            if dist[u] != INF and dist[u] + w < dist[v]:
+                dist[v] = dist[u] + w
+                changed = True
+        if not changed:            # converged early
+            break
+
+    for u, v, w in edges:          # one extra pass detects cycles
+        if dist[u] != INF and dist[u] + w < dist[v]:
+            raise ValueError("negative cycle reachable from source")
+
+    return [d if d != INF else -1 for d in dist]
+
+
+print(bellman_ford(3, [(0, 1, 4), (1, 2, -2), (0, 2, 5)], 0))   # [0, 4, 2]""",
+        "steps": [
+            ("Initialise", "dist[src] = 0, everything else infinity."),
+            ("Relax all edges", "One full pass over the edge list; update whenever d[u] + w < d[v]."),
+            ("Repeat V−1 times", "Each round guarantees paths with one more edge are correct."),
+            ("Check once more", "If any edge can still be relaxed, a negative cycle is reachable."),
+        ],
+        "diagrams": [
+            ("Round by round", "Each pass extends correct paths by one edge.",
+             _canvas(_ascii("""edges: 0->1 (4), 1->2 (-2), 0->2 (5)
+start:   [0, inf, inf]
+pass 1:  [0, 4, 4]      via 1 (4 + -2) beats 5
+pass 2:  [0, 4, 2]      no change after this -> converged"""))),
+            ("Negative cycle", "Distances keep dropping forever.",
+             _canvas(_ascii("""A -> B (1), B -> C (1), C -> A (-5)
+pass 1: A=0  B=1  C=2
+pass 2: A=-3 B=-2 C=-1
+pass 3: A=-6 ...          never settles -> detect and reject"""))),
+        ],
+        "complexities": [
+            ("Best", "O(E)", "One pass with no changes (already optimal).", "good"),
+            ("Average", "O(V · E)", "V−1 passes over the edge list.", "mid"),
+            ("Worst", "O(V · E)", "No input makes it worse.", "mid"),
+            ("Space", "O(V)", "Just the distance array.", "good"),
+        ],
+        "attributes": [
+            ("Weights", "Negative allowed"),
+            ("Detects", "Negative cycles"),
+            ("Speed", "Slower than Dijkstra"),
+            ("Output", "Distance to every node"),
+        ],
+        "when_to_use": [
+            "Graphs with negative edge weights (costs, penalties, currency)",
+            "Detecting negative cycles",
+            "Distributed routing protocols (distance-vector)",
+        ],
+        "when_not_to_use": [
+            "All weights are non-negative — Dijkstra is faster",
+            "Very large graphs where O(V · E) is too slow",
+        ],
+        "interview_note": "The follow-up is *why V−1 passes?* — a shortest path never needs more than V−1 edges unless a negative cycle exists.",
+    },
+    {
+        "slug": "topological-sort",
+        "name": "Topological Sort",
+        "tagline": "Order a DAG so every edge points forward: dependencies before dependents.",
+        "definition": """A topological order lists the vertices of a **directed acyclic graph** so that for every edge u → v, u comes before v. It exists only when there is no cycle.
+
+Kahn's algorithm repeatedly removes a node with in-degree 0 and appends it to the order; if the graph still has nodes left when no such node remains, it contains a cycle. Both Kahn's and the DFS postorder variant run in **O(V + E)**.""",
+        "python_example": """from collections import deque
+
+
+def topological_order(n, edges):
+    graph = [[] for _ in range(n)]
+    indegree = [0] * n
+    for u, v in edges:
+        graph[u].append(v)
+        indegree[v] += 1
+
+    queue = deque(i for i in range(n) if indegree[i] == 0)
+    order = []
+
+    while queue:
+        node = queue.popleft()
+        order.append(node)
+        for neighbour in graph[node]:
+            indegree[neighbour] -= 1
+            if indegree[neighbour] == 0:
+                queue.append(neighbour)
+
+    if len(order) != n:
+        raise ValueError("graph has a cycle")
+    return order
+
+
+print(topological_order(4, [(0, 1), (0, 2), (1, 3), (2, 3)]))
+# [0, 1, 2, 3]""",
+        "steps": [
+            ("Compute in-degrees", "Count incoming edges for every node."),
+            ("Seed the queue", "Every node with in-degree 0 can go first."),
+            ("Remove and release", "Pop a node, append it, and decrement its neighbours' in-degrees."),
+            ("Detect cycles", "If fewer than V nodes were emitted, the remainder forms a cycle."),
+        ],
+        "diagrams": [
+            ("A DAG and one valid order", "Multiple orders can be correct.",
+             _canvas(_ascii("""0 --> 1 --\\
+|          v
++--> 2 --> 3
+
+order: 0, 1, 2, 3   (0, 2, 1, 3 is equally valid)"""))),
+            ("Kahn's queue", "Only in-degree 0 nodes may run.",
+             _canvas(_ascii("""in-degree: 0:0  1:1  2:1  3:2
+queue [0]        -> emit 0, decrement 1 and 2
+queue [1, 2]     -> emit 1, 3 still has 1
+queue [2]        -> emit 2, 3 hits 0
+queue [3]        -> emit 3        done"""))),
+        ],
+        "complexities": [
+            ("Best", "O(V + E)", "Every node and edge once.", "good"),
+            ("Average", "O(V + E)", "Same bound.", "good"),
+            ("Worst", "O(V + E)", "No input changes it.", "good"),
+            ("Space", "O(V + E)", "Adjacency list, in-degrees and queue.", "mid"),
+        ],
+        "attributes": [
+            ("Requires", "Directed acyclic graph"),
+            ("Variants", "Kahn (BFS) / DFS postorder"),
+            ("Detects", "Cycles"),
+            ("Output", "A valid ordering"),
+        ],
+        "when_to_use": [
+            "Build systems and dependency resolution",
+            "Course prerequisites and task scheduling",
+            "Any pipeline with ordering constraints",
+        ],
+        "when_not_to_use": [
+            "Undirected graphs — no meaningful order",
+            "Graphs with cycles, unless you first find the cycle",
+        ],
+        "interview_note": "Say which variant you use and how you detect a cycle: Kahn's is *fewer than V nodes emitted*, DFS is *a back edge*.",
+    },
+    {
+        "slug": "union-find",
+        "name": "Union-Find (Disjoint Set Union)",
+        "tagline": "Track which component each element belongs to, with near-constant merges and lookups.",
+        "definition": """Union-Find maintains a partition of elements into disjoint sets, supporting two operations: `find(x)` returns the representative of x's set, and `union(a, b)` merges two sets.
+
+With **path compression** (point nodes straight at the root) and **union by rank/size** (attach the smaller tree under the larger), both operations run in amortised **O(α(n))** — effectively constant, where α is the inverse Ackermann function. It powers Kruskal's algorithm and connectivity queries.""",
+        "python_example": """class DisjointSet:
+    def __init__(self, n):
+        self.parent = list(range(n))
+        self.rank = [0] * n
+
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]   # path halving
+            x = self.parent[x]
+        return x
+
+    def union(self, a, b):
+        root_a, root_b = self.find(a), self.find(b)
+        if root_a == root_b:
+            return False                                   # already joined
+        if self.rank[root_a] < self.rank[root_b]:
+            root_a, root_b = root_b, root_a
+        self.parent[root_b] = root_a
+        if self.rank[root_a] == self.rank[root_b]:
+            self.rank[root_a] += 1
+        return True
+
+
+dsu = DisjointSet(5)
+dsu.union(0, 1)
+dsu.union(2, 3)
+print(dsu.find(0) == dsu.find(1))   # True
+print(dsu.find(0) == dsu.find(2))   # False
+dsu.union(1, 2)
+print(dsu.find(0) == dsu.find(3))   # True""",
+        "steps": [
+            ("Represent sets as trees", "Each element points at a parent; the root is the set's representative."),
+            ("find", "Walk to the root, compressing the path so later lookups are shorter."),
+            ("union", "Attach the smaller tree under the larger to keep depth low."),
+            ("Check connectivity", "Two elements share a set exactly when their roots match."),
+        ],
+        "diagrams": [
+            ("Path compression", "Flatten the chain on the way up.",
+             _canvas(_ascii("""before find(4):       after find(4):
+    0                     0
+    |                   / | \\
+    1                  1  2  4
+    |
+    2
+    |
+    4"""))),
+            ("Union by rank", "The shallower tree goes under the deeper one.",
+             _canvas(_ascii("""rank 2:   A          rank 1:  B
+         / \\                 /
+        x   y               z
+
+union(A, B) -> B's root points at A's root (depth stays 3)"""))),
+        ],
+        "complexities": [
+            ("find", "O(α(n)) amortised", "Effectively constant after compression.", "good"),
+            ("union", "O(α(n)) amortised", "Two finds plus one pointer change.", "good"),
+            ("Space", "O(n)", "Parent and rank arrays.", "good"),
+            ("Without optimisations", "O(n)", "A degenerate chain per operation.", "bad"),
+        ],
+        "attributes": [
+            ("Operations", "find, union"),
+            ("Optimisations", "Path compression, union by rank"),
+            ("Amortised", "O(α(n))"),
+            ("Used by", "Kruskal, connectivity queries"),
+        ],
+        "when_to_use": [
+            "Dynamic connectivity (are these two nodes connected?)",
+            "Kruskal's minimum spanning tree",
+            "Grouping items that merge over time (accounts, components)",
+        ],
+        "when_not_to_use": [
+            "You need the actual path between nodes — use BFS/DFS",
+            "The graph changes by deletions — DSU only adds connections",
+        ],
+        "interview_note": "Mention both optimisations and the α(n) bound; an unoptimised DSU degrades to O(n) per operation and interviewers listen for that.",
+    },
+    {
+        "slug": "minimum-spanning-tree",
+        "name": "Minimum Spanning Tree",
+        "tagline": "Connect every node with the cheapest total edge weight — Kruskal with a DSU, or Prim with a heap.",
+        "definition": """A minimum spanning tree connects all V vertices of a weighted, undirected graph using V−1 edges with the smallest possible total weight. It is the cheapest way to connect everything, so it models network and cable layout.
+
+**Kruskal** sorts all edges and adds each one that does not create a cycle, using a disjoint set to test that in near-constant time. **Prim** grows a tree from one vertex, always adding the cheapest edge that leaves it, using a heap.""",
+        "python_example": """class DisjointSet:
+    def __init__(self, n):
+        self.parent = list(range(n))
+
+    def find(self, x):
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]
+            x = self.parent[x]
+        return x
+
+    def union(self, a, b):
+        root_a, root_b = self.find(a), self.find(b)
+        if root_a == root_b:
+            return False
+        self.parent[root_b] = root_a
+        return True
+
+
+def kruskal(n, edges):
+    dsu = DisjointSet(n)
+    total, chosen = 0, []
+
+    for weight, u, v in sorted(edges):
+        if dsu.union(u, v):
+            total += weight
+            chosen.append((u, v, weight))
+            if len(chosen) == n - 1:
+                break
+
+    return total, chosen
+
+
+edges = [(1, 0, 1), (2, 1, 2), (3, 0, 2), (4, 2, 3)]
+print(kruskal(4, edges))   # (6, [(0, 1, 1), (1, 2, 2), (0, 2, 3)])""",
+        "steps": [
+            ("Sort the edges", "Kruskal processes edges from cheapest to most expensive."),
+            ("Skip cycle-creating edges", "A disjoint set tells you whether both endpoints are already connected."),
+            ("Add until connected", "Stop after V−1 edges; a connected graph always reaches that count."),
+            ("Or grow from a vertex", "Prim instead keeps a heap of edges leaving the current tree."),
+        ],
+        "diagrams": [
+            ("Pick the cheapest safe edge", "Cheap edges first, cycles rejected.",
+             _canvas(_ascii("""edges sorted: (0,1,1) (1,2,2) (0,2,3) (2,3,4)
+take 0-1 (1)   sets: {0,1} {2} {3}
+take 1-2 (2)   sets: {0,1,2} {3}
+skip 0-2 (3)   already connected -> cycle
+take 2-3 (4)   done: 3 edges, total 7? -> actually 1+2+4=7"""))),
+            ("Tree vs graph", "V−1 edges, no cycles.",
+             _canvas(_ascii("""graph            MST
+0 --1-- 1        0 --1-- 1
+|       |              |
+3       2              2
+|       |              |
+2 --4-- 3        2 --4-- 3   total 7"""))),
+        ],
+        "complexities": [
+            ("Kruskal", "O(E log E)", "Sorting dominates; DSU operations are near-constant.", "good"),
+            ("Prim", "O(E log V)", "Heap of candidate edges.", "good"),
+            ("Space", "O(V + E)", "Edges plus DSU or heap.", "mid"),
+            ("Output", "V − 1 edges", "A tree by definition.", "good"),
+        ],
+        "attributes": [
+            ("Produces", "V − 1 edges"),
+            ("Algorithms", "Kruskal, Prim"),
+            ("Requires", "Connected, undirected graph"),
+            ("Use", "Network and cable design"),
+        ],
+        "when_to_use": [
+            "Cheapest way to connect all nodes (cabling, pipelines, roads)",
+            "Clustering: cut the largest MST edges to form groups",
+            "Approximation for TSP-style routing",
+        ],
+        "when_not_to_use": [
+            "You need the shortest route between two nodes — that is Dijkstra",
+            "The graph is disconnected — you get a minimum spanning *forest* instead",
+        ],
+        "interview_note": "Know when to pick Kruskal (sparse, easy to sort edges) versus Prim (dense, adjacency matrix) and that both need a cycle check.",
+    },
+    {
+        "slug": "a-star",
+        "name": "A* Search",
+        "tagline": "Dijkstra with a heuristic: expand the node with the lowest f = g + h to reach one target faster.",
+        "definition": """A* finds the shortest path between two nodes by ordering the frontier on **f = g + h**, where g is the cost so far and h estimates the remaining cost. With h = 0 it degenerates to Dijkstra; with a good heuristic it explores far fewer nodes.
+
+If the heuristic is **admissible** (never overestimates the true remaining cost) A* is guaranteed optimal. On grids the Manhattan distance is the standard choice; Euclidean distance works for free movement.""",
+        "python_example": """import heapq
+
+
+def a_star(grid, start, goal):
+    rows, cols = len(grid), len(grid[0])
+
+    def heuristic(node):
+        return abs(node[0] - goal[0]) + abs(node[1] - goal[1])   # Manhattan
+
+    g_score = {start: 0}
+    came_from = {}
+    frontier = [(heuristic(start), 0, start)]
+
+    while frontier:
+        _, g, node = heapq.heappop(frontier)
+        if node == goal:
+            path = [node]
+            while node in came_from:
+                node = came_from[node]
+                path.append(node)
+            return g, path[::-1]
+
+        if g > g_score.get(node, float("inf")):
+            continue
+
+        for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nxt = (node[0] + dr, node[1] + dc)
+            if not (0 <= nxt[0] < rows and 0 <= nxt[1] < cols):
+                continue
+            if grid[nxt[0]][nxt[1]] == 1:        # wall
+                continue
+            tentative = g + 1
+            if tentative < g_score.get(nxt, float("inf")):
+                g_score[nxt] = tentative
+                came_from[nxt] = node
+                heapq.heappush(frontier, (tentative + heuristic(nxt), tentative, nxt))
+
+    return None, []""",
+        "steps": [
+            ("Define the heuristic", "h must never overestimate the remaining cost, or optimality is lost."),
+            ("Order by f = g + h", "The heap key is the estimated total cost, not the cost so far."),
+            ("Expand and relax", "Update neighbours exactly as in Dijkstra, keeping the cheaper g."),
+            ("Reconstruct", "Follow the parent pointers once the goal is popped."),
+        ],
+        "diagrams": [
+            ("Same grid, different exploration", "The heuristic pulls the search toward the goal.",
+             _canvas(_ascii("""Dijkstra expands the circle:      A* expands toward the goal:
+  . . . . . G                       . . . . . G
+  . x x x . .                       . x x x . .
+  . . . . . .                       . . . . . .
+  S . . . . .                       S . . . . .
+expanded ~24 cells                expanded ~11 cells"""))),
+            ("f = g + h on a grid", "g is real distance walked, h is Manhattan distance left.",
+             _canvas(_ascii("""cell (2,1)  g=3  h=4  f=7   -> explored early
+cell (2,4)  g=3  h=1  f=4   -> explored first
+the goal is at (2,5)"""))),
+        ],
+        "complexities": [
+            ("Best", "O(E)", "A perfect heuristic walks straight to the goal.", "good"),
+            ("Average", "O(E log V)", "Better than Dijkstra in practice, same worst case.", "mid"),
+            ("Worst", "O(E log V)", "With h = 0 it is exactly Dijkstra.", "mid"),
+            ("Space", "O(V)", "Open and closed sets.", "mid"),
+        ],
+        "attributes": [
+            ("Needs", "Admissible heuristic"),
+            ("Priority", "f = g + h"),
+            ("Guarantee", "Optimal if h never overestimates"),
+            ("Use", "Pathfinding, games, maps"),
+        ],
+        "when_to_use": [
+            "Point-to-point pathfinding on grids or maps",
+            "Games and robotics where a good heuristic exists",
+            "Any Dijkstra problem where you can estimate remaining distance",
+        ],
+        "when_not_to_use": [
+            "No usable heuristic — plain Dijkstra is simpler",
+            "All destinations at once — one Dijkstra beats many A* runs",
+            "An inadmissible heuristic when optimality matters",
+        ],
+        "interview_note": "Define *admissible* and *consistent* heuristics, and note that A* with h = 0 is Dijkstra — that is the answer to *how is this different?*",
+    },
+]
+
+
 # ---------------------------------------------------------------------------
 # Seeding
 # ---------------------------------------------------------------------------
 
 def _build_children(algorithm: Algorithm, spec: dict):
+    # Clear and flush first: the (algorithm_id, position) unique constraints
+    # would otherwise collide with the rows being replaced.
+    algorithm.steps.clear()
+    algorithm.diagrams.clear()
+    algorithm.complexities.clear()
+    algorithm.attributes.clear()
+    db.session.flush()
+
     algorithm.steps = [
         AlgorithmStep(position=i, title=title, detail=detail)
         for i, (title, detail) in enumerate(spec["steps"])
@@ -1716,7 +2335,11 @@ def seed(dry_run: bool = False) -> None:
         db.session.flush()
 
         created = updated = 0
-        for category_slug, entries in (("sorting", SORTING), ("data-structures", DATA_STRUCTURES)):
+        for category_slug, entries in (
+            ("sorting", SORTING),
+            ("data-structures", DATA_STRUCTURES),
+            ("graph-algorithms", GRAPH_ALGORITHMS),
+        ):
             category = categories[category_slug]
             for index, spec in enumerate(entries):
                 algorithm = Algorithm.query.filter_by(slug=spec["slug"]).first()
@@ -1732,6 +2355,7 @@ def seed(dry_run: bool = False) -> None:
                 algorithm.tagline = spec["tagline"]
                 algorithm.definition = spec["definition"]
                 algorithm.python_example = spec["python_example"]
+                algorithm.notes = spec.get("notes")
                 algorithm.when_to_use = spec["when_to_use"]
                 algorithm.when_not_to_use = spec["when_not_to_use"]
                 algorithm.interview_note = spec.get("interview_note")

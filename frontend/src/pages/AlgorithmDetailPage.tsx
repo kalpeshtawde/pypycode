@@ -48,7 +48,11 @@ function Markdown({ text }: { text: string }) {
           </code>
         ),
         ul: ({ children }) => <ul className="mb-3 list-disc pl-5 text-[var(--text-secondary)]">{children}</ul>,
+        ol: ({ children }) => <ol className="mb-3 list-decimal pl-5 text-[var(--text-secondary)]">{children}</ol>,
         li: ({ children }) => <li className="mb-1 text-[14.5px]">{children}</li>,
+        h3: ({ children }) => (
+          <h3 className="mb-2 mt-5 text-[15px] font-semibold text-[var(--text-primary)] first:mt-0">{children}</h3>
+        ),
       }}
     >
       {text}
@@ -193,6 +197,13 @@ export default function AlgorithmDetailPage() {
             <SectionTitle title="Definition" />
             <Markdown text={entry.definition} />
           </Card>
+
+          {entry.notes && (
+            <Card className="p-6">
+              <SectionTitle title="Why it works" subtitle="The reasoning behind the algorithm, and where it breaks." />
+              <Markdown text={entry.notes} />
+            </Card>
+          )}
 
           {entry.diagrams.length > 0 && (
             <Card className="p-6">
