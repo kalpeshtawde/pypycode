@@ -1,7 +1,7 @@
 import { Outlet, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../hooks/useAuth";
 import { useThemeStore } from "../hooks/useTheme";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../utils/api";
 import type { BillingAccessStatus } from "../types";
 import Footer from "./Footer";
@@ -17,10 +17,24 @@ export default function Layout() {
   const [loadingAccessStatus, setLoadingAccessStatus] = useState(false);
   const [billingEnabled, setBillingEnabled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setMobileOpen(false);
+    setProfileOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const handleClick = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [profileOpen]);
 
   useEffect(() => {
     if (token && !user) {
@@ -230,28 +244,12 @@ export default function Layout() {
             >
               Leaderboard
             </NavLink>
-            {billingEnabled && (
-              <NavLink 
-                to="/pricing" 
-                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-              >
-                Pricing
-              </NavLink>
-            )}
             <NavLink 
-              to="/contact" 
+              to="/collections" 
               className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
             >
-              Contact
+              Collections
             </NavLink>
-            {user?.isAdmin && (
-              <NavLink
-                to="/manage/users"
-                className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-              >
-                Admin
-              </NavLink>
-            )}
           </div>
 
           {/* Auth */}
@@ -277,12 +275,13 @@ export default function Layout() {
               )}
             </button>
             {user ? (
-              <>
-                {/* Avatar Circle */}
-                <NavLink
-                  to="/profile"
-                  aria-label="Profile"
-                  className="shrink-0"
+              <div className="relative" ref={profileRef}>
+                <button
+                  onClick={() => setProfileOpen((open) => !open)}
+                  aria-label="Account menu"
+                  aria-haspopup="menu"
+                  aria-expanded={profileOpen}
+                  title={user.username}
                   style={{
                     width: '34px',
                     height: '34px',
@@ -293,29 +292,61 @@ export default function Layout() {
                     justifyContent: 'center',
                     color: 'white',
                     fontWeight: 700,
-                    fontSize: '14px'
+                    fontSize: '14px',
+                    cursor: 'pointer',
+                    border: 'none',
                   }}
                 >
                   {user.username.charAt(0).toUpperCase()}
-                </NavLink>
-                <NavLink
-                  to="/profile"
-                  className={({ isActive }) => `nav-link hidden md:inline-block ${isActive ? 'active' : ''}`}
-                >
-                  Profile
-                </NavLink>
-                <button 
-                  onClick={() => { logout(); navigate("/"); }}
-                  className="text-xs sm:text-[13px] font-semibold tracking-[0.2px] rounded-full px-2.5 sm:px-3.5 py-2 whitespace-nowrap cursor-pointer transition-all duration-200
-                             bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700
-                             text-slate-600 dark:text-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none
-                             hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 hover:border-red-200 dark:hover:border-red-500/30
-                             hover:shadow-[0_4px_10px_rgba(220,38,38,0.12)] dark:hover:shadow-none
-                             focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 shrink-0"
-                >
-                  Sign out
                 </button>
-              </>
+                {profileOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 mt-2 w-44 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-lg shadow-slate-900/10 dark:shadow-black/40 py-1 z-50"
+                  >
+                    <NavLink
+                      to="/profile"
+                      role="menuitem"
+                      className="block px-3 py-2 text-[13px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    >
+                      Profile
+                    </NavLink>
+                    {billingEnabled && (
+                      <NavLink
+                        to="/pricing"
+                        role="menuitem"
+                        className="block px-3 py-2 text-[13px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                      >
+                        Pricing
+                      </NavLink>
+                    )}
+                    <NavLink
+                      to="/contact"
+                      role="menuitem"
+                      className="block px-3 py-2 text-[13px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    >
+                      Contact
+                    </NavLink>
+                    {user.isAdmin && (
+                      <NavLink
+                        to="/manage/users"
+                        role="menuitem"
+                        className="block px-3 py-2 text-[13px] text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700"
+                      >
+                        Admin
+                      </NavLink>
+                    )}
+                    <div className="my-1 border-t border-slate-200 dark:border-slate-700" />
+                    <button
+                      onClick={() => { logout(); navigate("/"); }}
+                      role="menuitem"
+                      className="w-full text-left px-3 py-2 text-[13px] text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10"
+                    >
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <NavLink to={authLink} className="btn-primary text-sm py-2 px-4 sm:px-5 whitespace-nowrap shrink-0">
                 Sign in
@@ -352,11 +383,14 @@ export default function Layout() {
             <nav className="flex flex-col px-4 py-2">
               {[
                 { to: "/problems", label: "Problems" },
+                { to: "/algorithms", label: "Algorithms" },
+                { to: "/system-design", label: "System Design" },
                 { to: "/leaderboard", label: "Leaderboard" },
+                { to: "/collections", label: "Collections" },
                 ...(billingEnabled ? [{ to: "/pricing", label: "Pricing" }] : []),
                 { to: "/contact", label: "Contact" },
                 ...(user ? [{ to: "/profile", label: "Profile" }] : []),
-                ...(user?.isAdmin ? [{ to: "/admin/users", label: "Admin · Users" }] : []),
+                ...(user?.isAdmin ? [{ to: "/manage/users", label: "Admin · Users" }] : []),
               ].map((item) => (
                 <NavLink
                   key={item.to}
