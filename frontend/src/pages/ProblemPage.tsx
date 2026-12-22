@@ -879,7 +879,7 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
                 </div>
               </div>
 
-              {token && (
+              {token && !practice && (
                 <div className="mb-5 flex flex-wrap items-center gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">My tags</span>
                   {myTags.map((tag) => (
