@@ -334,8 +334,13 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
     api.get<Problem>(`/problems/${slug}`).then((p) => {
       setProblem(p);
       // Load saved code from localStorage, or fall back to starter code
-      const savedCode = localStorage.getItem(codeStorageKey(p.slug, practice));
-      setCode(savedCode || p.starterCode);
+      if (practice) {
+        // The playground always starts blank and persists nothing.
+        setCode("");
+      } else {
+        const savedCode = localStorage.getItem(codeStorageKey(p.slug, practice));
+        setCode(savedCode || p.starterCode);
+      }
       codeLoadedRef.current = true;
     });
   }, [slug]);
@@ -597,7 +602,7 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
   }, [token, problem?.slug]);
 
   useEffect(() => {
-    if (!problem || !token) return;
+    if (!problem || !token || practice) return;
     if (new URLSearchParams(window.location.search).get("loadSolution") !== "1") return;
     api
       .get<Array<{ code: string }>>(`/submissions/problem/${problem.slug}`, token)
@@ -666,6 +671,11 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {practice ? (
+            <span className="px-3 py-1.5 text-sm font-mono rounded-lg border border-violet-300 dark:border-violet-500/40 bg-violet-50 dark:bg-violet-500/10 text-violet-700 dark:text-violet-300">
+              Playground
+            </span>
+          ) : (
           <select
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value)}
@@ -680,10 +690,14 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
               </option>
             ))}
           </select>
+          )}
 
           <button
             onClick={() => {
-              if (problem?.starterCode) {
+              if (practice) {
+                setCode("");
+                setToastMessage("Playground cleared");
+              } else if (problem?.starterCode) {
                 setCode(problem.starterCode);
                 localStorage.removeItem(codeStorageKey(problem.slug, practice));
                 setToastMessage("Code reset to starter template");
@@ -762,50 +776,6 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
                 <div className="mb-5 rounded-xl border border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 px-4 py-3 text-[13px] text-violet-800 dark:text-violet-200">
                   <strong className="font-semibold">Playground.</strong> Runs here are not saved and do not
                   affect your solved count or the leaderboard. Submit is disabled on purpose.
-                </div>
-              )}
-
-              {token && (
-                <div className="mb-5 flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">My tags</span>
-                  {myTags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 text-[12px] text-emerald-700 dark:text-emerald-300"
-                    >
-                      {tag}
-                      <button
-                        onClick={() => handleRemoveTag(tag)}
-                        className="text-emerald-500 hover:text-emerald-800 dark:hover:text-emerald-100"
-                        title={`Remove tag ${tag}`}
-                        aria-label={`Remove tag ${tag}`}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    value={tagInput}
-                    onChange={(event) => setTagInput(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") {
-                        event.preventDefault();
-                        handleAddTag();
-                      }
-                    }}
-                    placeholder="add tag, e.g. interview-prep"
-                    className="w-44 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-[12px] text-slate-700 dark:text-slate-200"
-                  />
-                  <button
-                    onClick={handleAddTag}
-                    disabled={tagBusy || !tagInput.trim()}
-                    className="rounded-lg border border-slate-300 dark:border-slate-600 px-2 py-1 text-[12px] text-slate-600 dark:text-slate-300 disabled:opacity-50"
-                  >
-                    {tagBusy ? "Adding…" : "Add"}
-                  </button>
-                  <Link to="/collections" className="text-[12px] text-emerald-700 dark:text-emerald-400 hover:underline">
-                    View collections →
-                  </Link>
                 </div>
               )}
 
@@ -908,6 +878,50 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
                   ))}
                 </div>
               </div>
+
+              {token && (
+                <div className="mb-5 flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">My tags</span>
+                  {myTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 text-[12px] text-emerald-700 dark:text-emerald-300"
+                    >
+                      {tag}
+                      <button
+                        onClick={() => handleRemoveTag(tag)}
+                        className="text-emerald-500 hover:text-emerald-800 dark:hover:text-emerald-100"
+                        title={`Remove tag ${tag}`}
+                        aria-label={`Remove tag ${tag}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    value={tagInput}
+                    onChange={(event) => setTagInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        handleAddTag();
+                      }
+                    }}
+                    placeholder="add tag, e.g. interview-prep"
+                    className="w-44 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-[12px] text-slate-700 dark:text-slate-200"
+                  />
+                  <button
+                    onClick={handleAddTag}
+                    disabled={tagBusy || !tagInput.trim()}
+                    className="rounded-lg border border-slate-300 dark:border-slate-600 px-2 py-1 text-[12px] text-slate-600 dark:text-slate-300 disabled:opacity-50"
+                  >
+                    {tagBusy ? "Adding…" : "Add"}
+                  </button>
+                  <Link to="/collections" className="text-[12px] text-emerald-700 dark:text-emerald-400 hover:underline">
+                    View collections →
+                  </Link>
+                </div>
+              )}
 
               {/* Problem Statement */}
               <div style={{ marginBottom: '32px' }}>
@@ -1412,7 +1426,7 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
                   clearTimeout(saveTimeoutRef.current);
                 }
                 saveTimeoutRef.current = setTimeout(() => {
-                  localStorage.setItem(codeStorageKey(problem.slug, practice), newCode);
+                  if (!practice) localStorage.setItem(codeStorageKey(problem.slug, practice), newCode);
                 }, 500);
               }
             }}
