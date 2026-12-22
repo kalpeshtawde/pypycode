@@ -19,6 +19,8 @@ import AlgorithmsPage from "./pages/AlgorithmsPage";
 import AlgorithmDetailPage from "./pages/AlgorithmDetailPage";
 import SystemDesignPage from "./pages/SystemDesignPage";
 import SystemDesignDetailPage from "./pages/SystemDesignDetailPage";
+import CollectionsPage from "./pages/CollectionsPage";
+import CollectionDetailPage from "./pages/CollectionDetailPage";
 
 export default function App() {
   return (
@@ -33,6 +35,9 @@ export default function App() {
           <Route path="algorithms/:slug" element={<AlgorithmDetailPage />} />
           <Route path="system-design" element={<SystemDesignPage />} />
           <Route path="system-design/:slug" element={<SystemDesignDetailPage />} />
+          <Route path="playground/:slug" element={<ProblemPage practice />} />
+          <Route path="collections" element={<CollectionsPage />} />
+          <Route path="collections/:tag" element={<CollectionDetailPage />} />
           <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route path="auth" element={<AuthPage />} />
           <Route path="profile" element={<ProfilePage />} />

@@ -70,6 +70,11 @@ def run_code():
     )
     db.session.commit()
 
+    return _execute_problem_run(problem, code, limit)
+
+
+def _execute_problem_run(problem, code: str, limit):
+    """Run code in the sandbox and shape the response; writes nothing."""
     task = run_code_for_problem.delay(problem.id, code, limit)
     try:
         result = task.get(timeout=15)
@@ -95,6 +100,21 @@ def run_code():
         memoryKb=result["memory_kb"],
         errorOutput=result["error_output"],
     )
+
+
+@submissions_bp.post("/practice")
+@jwt_required()
+def practice_run():
+    """Playground run: no project, no stats, no submission record."""
+    data = request.get_json() or {}
+    problem = Problem.query.filter_by(slug=data.get("problemSlug")).first_or_404()
+
+    code = data.get("code")
+    if not isinstance(code, str) or not code.strip():
+        return jsonify(error="Code is required"), 400
+
+    run_all = bool(data.get("runAll", False))
+    return _execute_problem_run(problem, code, None if run_all else 1)
 
 
 @submissions_bp.post("/")

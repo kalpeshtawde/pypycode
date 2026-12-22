@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
+import { Link, useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import { api } from "../utils/api";
 import { useAuthStore } from "../hooks/useAuth";
@@ -257,7 +257,10 @@ function DataStructuresPanel({ showTree, showLinkedList, fontSize }: { showTree:
   );
 }
 
-export default function ProblemPage() {
+const codeStorageKey = (slug: string, practice: boolean) =>
+  practice ? `pypycode:playground:${slug}` : `pypycode:code:${slug}`;
+
+export default function ProblemPage({ practice = false }: { practice?: boolean }) {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const { token } = useAuthStore();
@@ -278,6 +281,9 @@ export default function ProblemPage() {
   const [running, setRunning] = useState(false);
   const [runningAll, setRunningAll] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [myTags, setMyTags] = useState<string[]>([]);
+  const [tagInput, setTagInput] = useState("");
+  const [tagBusy, setTagBusy] = useState(false);
   const [lastSuccessfulRunCode, setLastSuccessfulRunCode] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"description" | "submissions">("description");
   const [fontSize, setFontSize] = useState<number>(() => {
@@ -328,7 +334,7 @@ export default function ProblemPage() {
     api.get<Problem>(`/problems/${slug}`).then((p) => {
       setProblem(p);
       // Load saved code from localStorage, or fall back to starter code
-      const savedCode = localStorage.getItem(`pypycode:code:${p.slug}`);
+      const savedCode = localStorage.getItem(codeStorageKey(p.slug, practice));
       setCode(savedCode || p.starterCode);
       codeLoadedRef.current = true;
     });
@@ -500,8 +506,10 @@ export default function ProblemPage() {
         memoryKb: number | null;
         errorOutput: string | null;
       }>(
-        "/submissions/run",
-        { problemSlug: problem.slug, code, projectId: selectedProjectId || undefined, runAll },
+        practice ? "/submissions/practice" : "/submissions/run",
+        practice
+          ? { problemSlug: problem.slug, code, runAll }
+          : { problemSlug: problem.slug, code, projectId: selectedProjectId || undefined, runAll },
         token
       );
 
@@ -547,6 +555,61 @@ export default function ProblemPage() {
       alert(e instanceof Error ? e.message : "Submission failed");
     }
   };
+
+  const handleAddTag = async () => {
+    const tag = tagInput.trim();
+    if (!tag || !token || !problem) return;
+    setTagBusy(true);
+    try {
+      const res = await api.post<{ tag: string; created: boolean }>(
+        "/collections/",
+        { problemSlug: problem.slug, tag },
+        token
+      );
+      setMyTags((prev) => (prev.includes(res.tag) ? prev : [...prev, res.tag].sort()));
+      setTagInput("");
+    } catch (e: unknown) {
+      alert(e instanceof Error ? e.message : "Could not add tag");
+    } finally {
+      setTagBusy(false);
+    }
+  };
+
+  const handleRemoveTag = async (tag: string) => {
+    if (!token || !problem) return;
+    try {
+      await api.delete(`/collections/${encodeURIComponent(tag)}/${problem.slug}`, token);
+      setMyTags((prev) => prev.filter((item) => item !== tag));
+    } catch (e: unknown) {
+      alert(e instanceof Error ? e.message : "Could not remove tag");
+    }
+  };
+
+  useEffect(() => {
+    if (!token || !problem) {
+      setMyTags([]);
+      return;
+    }
+    api
+      .get<string[]>(`/collections/for-problem/${problem.slug}`, token)
+      .then(setMyTags)
+      .catch(() => setMyTags([]));
+  }, [token, problem?.slug]);
+
+  useEffect(() => {
+    if (!problem || !token) return;
+    if (new URLSearchParams(window.location.search).get("loadSolution") !== "1") return;
+    api
+      .get<Array<{ code: string }>>(`/submissions/problem/${problem.slug}`, token)
+      .then((subs) => {
+        const latest = subs.find((sub) => sub.code);
+        if (latest) {
+          setCode(latest.code);
+          localStorage.setItem(codeStorageKey(problem.slug, practice), latest.code);
+        }
+      })
+      .catch(() => undefined);
+  }, [problem?.slug, token]);
 
   const handleToggleFavorite = async () => {
     if (!token) { navigate(authLink); return; }
@@ -622,7 +685,7 @@ export default function ProblemPage() {
             onClick={() => {
               if (problem?.starterCode) {
                 setCode(problem.starterCode);
-                localStorage.removeItem(`pypycode:code:${problem.slug}`);
+                localStorage.removeItem(codeStorageKey(problem.slug, practice));
                 setToastMessage("Code reset to starter template");
                 setTimeout(() => setToastMessage(null), 2500);
               }
@@ -660,6 +723,17 @@ export default function ProblemPage() {
             {runningAll ? "Running..." : "Run All"}
           </button>
 
+          {!practice && (
+            <button
+              onClick={() => navigate(`/playground/${problem.slug}`)}
+              title="Open in the playground: run freely, nothing is saved"
+              className="text-sm py-1.5 px-3 whitespace-nowrap rounded-lg border border-violet-300 dark:border-violet-500/40 text-violet-700 dark:text-violet-300 bg-white dark:bg-slate-800 hover:bg-violet-50 transition-colors"
+            >
+              Practice
+            </button>
+          )}
+
+          {!practice && (
           <button
             onClick={handleSubmit}
             disabled={!canSubmit}
@@ -674,6 +748,7 @@ export default function ProblemPage() {
               </span>
             ) : "Submit"}
           </button>
+          )}
         </div>
       </div>
 
@@ -683,6 +758,57 @@ export default function ProblemPage() {
         <div className="lg:overflow-y-auto flex-1 p-4 sm:p-6">
           {activeTab === "description" ? (
             <>
+              {practice && (
+                <div className="mb-5 rounded-xl border border-violet-200 dark:border-violet-500/30 bg-violet-50 dark:bg-violet-500/10 px-4 py-3 text-[13px] text-violet-800 dark:text-violet-200">
+                  <strong className="font-semibold">Playground.</strong> Runs here are not saved and do not
+                  affect your solved count or the leaderboard. Submit is disabled on purpose.
+                </div>
+              )}
+
+              {token && (
+                <div className="mb-5 flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">My tags</span>
+                  {myTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 px-2 py-0.5 text-[12px] text-emerald-700 dark:text-emerald-300"
+                    >
+                      {tag}
+                      <button
+                        onClick={() => handleRemoveTag(tag)}
+                        className="text-emerald-500 hover:text-emerald-800 dark:hover:text-emerald-100"
+                        title={`Remove tag ${tag}`}
+                        aria-label={`Remove tag ${tag}`}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    value={tagInput}
+                    onChange={(event) => setTagInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        handleAddTag();
+                      }
+                    }}
+                    placeholder="add tag, e.g. interview-prep"
+                    className="w-44 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-2 py-1 text-[12px] text-slate-700 dark:text-slate-200"
+                  />
+                  <button
+                    onClick={handleAddTag}
+                    disabled={tagBusy || !tagInput.trim()}
+                    className="rounded-lg border border-slate-300 dark:border-slate-600 px-2 py-1 text-[12px] text-slate-600 dark:text-slate-300 disabled:opacity-50"
+                  >
+                    {tagBusy ? "Adding…" : "Add"}
+                  </button>
+                  <Link to="/collections" className="text-[12px] text-emerald-700 dark:text-emerald-400 hover:underline">
+                    View collections →
+                  </Link>
+                </div>
+              )}
+
               {/* Title + badge */}
               <div className="mb-8">
                 <div className="flex items-center gap-3 mb-4">
@@ -1286,7 +1412,7 @@ export default function ProblemPage() {
                   clearTimeout(saveTimeoutRef.current);
                 }
                 saveTimeoutRef.current = setTimeout(() => {
-                  localStorage.setItem(`pypycode:code:${problem.slug}`, newCode);
+                  localStorage.setItem(codeStorageKey(problem.slug, practice), newCode);
                 }, 500);
               }
             }}

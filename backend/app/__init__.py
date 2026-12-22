@@ -66,6 +66,7 @@ def create_app():
     from app.routes.tag_patterns import tag_patterns_bp
     from app.routes.algorithms import algorithms_bp
     from app.routes.system_design import system_design_bp
+    from app.routes.collections import collections_bp
     from app.routes.seo import seo_bp
     from app.routes import auth, problems, projects, submissions, leaderboard, contact, billing, favorites, feature_flags, tag_patterns
     from app.routes.contact import contact_bp
@@ -84,6 +85,7 @@ def create_app():
     app.register_blueprint(tag_patterns_bp, url_prefix="/tag-patterns")
     app.register_blueprint(algorithms_bp, url_prefix="/algorithms")
     app.register_blueprint(system_design_bp, url_prefix="/system-design")
+    app.register_blueprint(collections_bp, url_prefix="/collections")
     app.register_blueprint(seo_bp)
     register_api_docs(app)
 
