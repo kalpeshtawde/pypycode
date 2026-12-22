@@ -124,7 +124,10 @@ export default function ProblemsPage() {
   const [solvedLoaded, setSolvedLoaded] = useState(false);
   const [projects, setProjects] = useState<Project[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string>(
-    () => localStorage.getItem("selectedProjectId") ?? ""
+    () =>
+      new URLSearchParams(window.location.search).get("projectId") ??
+      localStorage.getItem("selectedProjectId") ??
+      ""
   );
   const [problemSequence, setProblemSequence] = useState<Map<string, number>>(new Map());
   const [urlSearchParams, setUrlSearchParams] = useSearchParams();

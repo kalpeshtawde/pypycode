@@ -834,8 +834,9 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
                       onMouseEnter={() => tagPatterns[t] && setHoveredTag(t)}
                       onMouseLeave={() => setHoveredTag((curr) => (curr === t ? null : curr))}
                     >
-                      <span
-                        className="inline-flex px-3 py-1.5 rounded-full text-sm font-semibold"
+                      <Link
+                        to={`/problems?tags=${encodeURIComponent(t)}${selectedProjectId ? "&projectId=" + encodeURIComponent(selectedProjectId) : ""}`}
+                        className="inline-flex px-3 py-1.5 rounded-full text-sm font-semibold transition hover:brightness-95"
                         style={{
                           backgroundColor: 'var(--tag-bg)',
                           color: 'var(--accent-text)',
@@ -843,11 +844,13 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
                           fontWeight: 600,
                           padding: '5px 13px',
                           border: '1px solid var(--tag-border)',
-                          cursor: tagPatterns[t] ? 'help' : 'default',
+                          textDecoration: 'none',
+                          cursor: 'pointer',
                         }}
+                        title={`Show problems tagged ${t}`}
                       >
                         {t}
-                      </span>
+                      </Link>
                       {hoveredTag === t && tagPatterns[t] && (
                         <div
                           role="tooltip"
