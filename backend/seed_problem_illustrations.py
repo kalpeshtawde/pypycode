@@ -463,6 +463,204 @@ dp[i][j] = max(piles[i] + sum(i+1..j) - dp[i+1][j],
 best path: 15 -> 20 -> 7 = 42
 (a path bends at most once; it does not have to reach the root)""")
     ),
+    # ------------------------------------------------------- strings & stacks
+    "anagram-detective": _canvas(
+        _ascii("""s = "listen"      t = "silent"
+
+sorted(s):  e i l n s t
+sorted(t):  e i l n s t      -> same letters, same counts -> True""")
+        + _note("An anagram uses every character exactly as often, in any order.")
+    ),
+
+    "backspace-string-compare": _canvas(
+        _ascii("""'#' erases the character before it
+
+S = "ab#c"  ->  a b  ->  "ac"
+T = "ad#c"  ->  a d  ->  "ac"
+
+equal after typing -> True""")
+    ),
+
+    "bracket-harmony": _canvas(
+        _ascii("""push openers, pop on closers
+
+"()[{}]"            "(]"
+ push (              push (
+ push [              closer ] needs [ but top is (
+ push {              -> False
+ pop } pop ] pop )
+
+stack empty at the end -> True""")
+    ),
+
+    "count-characters-frequency": _canvas(
+        _ascii("""s = "hello"
+
+h: 1
+e: 1
+l: 2
+o: 1
+
+{"h": 1, "e": 1, "l": 2, "o": 1}""")
+    ),
+
+    "excel-column-number": _canvas(
+        _ascii("""A = 1 ... Z = 26       (base 26, but no zero digit)
+
+AA = 1*26 + 1  = 27
+AB = 1*26 + 2  = 28
+ZY = 26*26+25  = 701
+
+value = value * 26 + (char - 'A' + 1)""")
+    ),
+
+    "first-non-repeating-char": _canvas(
+        _ascii("""s = "leetcode"
+
+l:1  e:3  t:1  c:1  o:1  d:1
+
+first character with count 1 -> 'l' at index 0""")
+    ),
+
+    "isomorphic-strings": _canvas(
+        _ascii(""""egg" -> "add"        "foo" -> "bar"
+
+e -> a                f -> b
+g -> d                o -> a
+g -> d  (same)        o -> r  (conflict!)
+
+consistent -> True    inconsistent -> False
+
+one-to-one: a character cannot map to two different letters""")
+    ),
+
+    "longest-common-prefix": _canvas(
+        _ascii("""["flower", "flow", "flight"]
+
+f l o w e r
+f l o w
+f l i g h t
+^ ^ ^
+      ^ mismatch at index 2
+
+common prefix = "fl\"""")
+    ),
+
+    "longest-palindrome-build": _canvas(
+        _ascii("""s = "abccccdd"     counts: a1 b1 c4 d2
+
+use pairs:   c -> 2 pairs, d -> 1 pair
+one odd char can sit in the middle
+
+2*2 + 2*1 + 1 = 7
+
+"dccaccd" is a valid answer""")
+    ),
+
+    "min-stack-design": _canvas(
+        _ascii("""push 5   stack [5]        min 5
+push 3   stack [5,3]      min 3
+push 7   stack [5,3,7]    min 3
+pop      stack [5,3]      min 3
+pop      stack [5]        min 5
+
+every operation must be O(1) -> keep a parallel min-stack""")
+    ),
+
+    "next-greater-element": _canvas(
+        _ascii("""nums2 = [1, 3, 4, 2]
+
+1 -> 3     first greater to the right
+3 -> 4
+4 -> -1    nothing greater to the right
+2 -> -1
+
+monotonic stack: pop while the current value is greater""")
+    ),
+
+    "queue-using-stacks": _canvas(
+        _ascii("""push 1,2,3      in: [1,2,3]      out: []
+
+pop -> out is empty, so pour in into out
+       in: []           out: [3,2,1]
+       pop -> 1        (FIFO order)
+
+amortised O(1): each element moves at most once""")
+    ),
+
+    "reverse-string-inplace": _canvas(
+        _cells(["h", "e", "l", "l", "o"], hot=(0, 4))
+        + _note("swap the ends, move both pointers inward")
+        + _cells(["o", "l", "l", "e", "h"])
+        + _note("no extra array: O(1) space, O(n) swaps.")
+    ),
+
+    "roman-decoder": _canvas(
+        _ascii("""XII      = 10 + 1 + 1        = 12
+IV       = 5 - 1             = 4
+MCMXCIV  = 1000 + 900 + 90 + 4 = 1994
+
+smaller symbol BEFORE a larger one subtracts (IV, IX, XL, XC, CD, CM)""")
+    ),
+
+    "string-compression": _canvas(
+        _ascii(""""aabcccdddd"
+
+a a | b | c c c | d d d d
+2     1     3        4
+
+"a2b1c3d4\"""")
+        + _note("If the compressed form is not shorter, return the original.")
+    ),
+
+    "valid-palindrome-ii": _canvas(
+        _ascii("""s = "abca"
+
+a b c a
+^     ^   a == a -> move in
+  ^ ^     b != c -> try skipping one side
+
+skip b -> "aca"   palindrome -> True""")
+    ),
+
+    "evaluate-rpn": _canvas(
+        _ascii("""["2", "1", "+", "3", "*"]
+
+2   push 2
+1   push 1
++   pop 1, 2 -> 3   push 3
+3   push 3
+*   pop 3, 3 -> 9   push 9
+
+result = 9""")
+    ),
+
+    "daily-temperatures-wait": _canvas(
+        _cells([73, 74, 75, 71, 69, 72, 76, 73])
+        + _note("waits:  1  1  4  2  1  1  0  0")
+        + _note("monotonic stack of indices still waiting for a warmer day.")
+    ),
+
+    "longest-substring-k-distinct": _canvas(
+        _ascii("""s = "eceba"      k = 2
+
+e c e | b   -> "ece" has 2 distinct, length 3
+      e c e b -> 3 distinct, shrink from the left
+
+answer = 3""")
+    ),
+
+    "minimum-window-substring": _canvas(
+        _ascii("""S = "ADOBECODEBANC"     T = "ABC"
+
+A D O B E C O D E B A N C
+^         ^              window "ADOBEC"  contains A,B,C  (6)
+          ^     ^        "CODEBA"          contains A,B,C  (6)
+                ^   ^    "BANC"            contains A,B,C  (4)
+
+minimum window = "BANC\"""")
+    ),
+
 }
 
 
