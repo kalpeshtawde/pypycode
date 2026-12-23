@@ -926,6 +926,15 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
                 </div>
               )}
 
+              {problem.illustration && (
+                <div className="mb-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
+                  <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">
+                    Visual
+                  </div>
+                  <div dangerouslySetInnerHTML={{ __html: problem.illustration }} />
+                </div>
+              )}
+
               {/* Problem Statement */}
               <div style={{ marginBottom: '32px' }}>
                 <div className="flex items-center gap-2.5" style={{ marginBottom: '16px' }}>

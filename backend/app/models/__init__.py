@@ -43,6 +43,7 @@ class Problem(db.Model):
     difficulty = db.Column(db.String(16), nullable=False)  # easy | medium | hard
     description = db.Column(db.Text, nullable=False)
     starter_code = db.Column(db.Text, nullable=False)
+    illustration = db.Column(db.Text, nullable=True)  # HTML diagram explaining the task
     examples = db.Column(db.JSON, nullable=False)     # shown to user
     tags = db.Column(db.ARRAY(db.String), default=list)
     comparison_strategy = db.Column(db.String(32), nullable=False, default="exact")

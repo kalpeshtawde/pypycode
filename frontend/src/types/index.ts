@@ -11,6 +11,7 @@ export interface Problem {
   title: string;
   difficulty: "easy" | "medium" | "hard";
   description: string;
+  illustration?: string | null;
   starterCode: string;
   examples: { input: string; output: string; explanation?: string }[];
   testCases?: TestCase[];
