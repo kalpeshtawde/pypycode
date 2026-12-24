@@ -661,6 +661,204 @@ A D O B E C O D E B A N C
 minimum window = "BANC\"""")
     ),
 
+    # ------------------------------------------------- heaps, search, sorting
+    "kth-largest-element": _canvas(
+        _cells([3, 2, 1, 5, 6, 4], hot=(3, 4))
+        + _note("k = 2  →  sorted descending: 6, 5, 4, 3, 2, 1  →  answer 5")
+        + _note("Keep a min-heap of size k: the root is the kth largest; push, and pop when size > k.")
+    ),
+
+    "k-closest-points-origin": _canvas(
+        _ascii("""points [[1,3], [-2,2]]      k = 1
+
+(1,3)  distance^2 = 1 + 9  = 10
+(-2,2) distance^2 = 4 + 4  = 8
+
+closest = (-2,2)
+
+compare squared distance; no square root needed""")
+    ),
+
+    "k-closest-stars": _canvas(
+        _cells([5, 1, 3, 2], hot=(1, 3))
+        + _note("k = 2  →  the two smallest distances: 1 and 2")
+        + _note("A size-k max-heap keeps the k smallest seen so far.")
+    ),
+
+    "find-median-data-stream": _canvas(
+        _ascii("""stream: 1, 2, 3
+
+after 1 -> [1]            median 1
+after 2 -> [1, 2]         median (1+2)/2 = 1.5
+after 3 -> [1, 2, 3]      median 2
+
+two heaps: lower half as a max-heap, upper half as a min-heap
+the median is the top of one heap, or the average of both tops""")
+    ),
+
+    "merge-k-sorted-lists": _canvas(
+        _ascii("""list 1: 1 -> 4 -> 7
+list 2: 2 -> 5 -> 8
+list 3: 3 -> 6 -> 9
+
+merge: 1 2 3 4 5 6 7 8 9
+
+min-heap holds the current head of each list -> O(N log k)""")
+    ),
+
+    "skyline-contour": _canvas(
+        _ascii("""buildings [left, right, height]
+[2,9,10] [3,7,15] [5,12,12] [15,20,10] [19,24,8]
+
+              15 ----------
+              |            |
+              |     12 ----|----
+   10 --------|     |           |      10 ----
+   |          |     |           |      |      |    8 ----
+   |          |     |           |      |      |    |
+ 2-9        3-7   5-12        15-20  19-24
+
+key points: (2,10) (3,15) (7,12) (12,0) (15,10) (20,8) (24,0)""")
+        + _note("Sweep left to right; the heap holds heights of buildings still standing.")
+    ),
+
+    "search-insert-position": _canvas(
+        _cells([1, 3, 5, 6], hot=(2,))
+        + _note("target 5  →  found at index 2")
+        + _note("target 2  →  belongs between 1 and 3  →  index 1")
+        + _note("binary search: O(log n); lo is the insertion point when the loop ends.")
+    ),
+
+    "binary-search-rotated": _canvas(
+        _ascii("""nums = [4, 5, 6, 7, 0, 1, 2]      target = 0
+                ^^^^^^^^^^^  ^^^^^^^^^
+                sorted half  sorted half
+
+mid = 7 -> right half [0,1,2] is sorted, 0 is inside it -> go right
+answer index 4
+
+one half is always sorted; decide which side the target can be in""")
+    ),
+
+    "find-peak-element": _canvas(
+        _ascii("""nums = [1, 2, 3, 1]
+              ^  ^  ^
+            1<2<3>1     peak at index 2 (value 3)
+
+if nums[mid] < nums[mid+1] the peak is to the right, else left
+O(log n) — neighbours outside the array count as -infinity""")
+    ),
+
+    "sqrt-integer": _canvas(
+        _ascii("""x = 8      floor(sqrt(8)) = 2
+
+1*1 = 1
+2*2 = 4   <= 8
+3*3 = 9   >  8   -> stop
+
+binary search on r in [0, x] for the largest r with r*r <= x""")
+    ),
+
+    "cut-wood-binary-search": _canvas(
+        _ascii("""heights = [4, 7, 2, 9]      want k = 5 pieces
+
+blade H = 4:  4//4 + 7//4 + 2//4 + 9//4 = 1+1+0+2 = 4  (too few)
+blade H = 3:  1 + 2 + 0 + 3 = 6                      (enough)
+blade H = 4 fails, so the answer is 3
+
+binary search the blade height, check pieces = sum(h // H) >= k""")
+    ),
+
+    "matrix-search-sorted": _canvas(
+        _ascii("""rows sorted left->right, columns sorted top->bottom
+
+ 1   4   7  11
+ 2   5   8  12
+ 3   6   9  16
+10  13  14  17
+
+search 9: start top-right (11)
+11 > 9 -> move left ; 7 < 9 -> move down ; 8 < 9 -> down ; 9 found
+
+O(m + n), no full scan""")
+    ),
+
+    "median-two-sorted-arrays": _canvas(
+        _ascii("""a = [1, 3]      b = [2]        merged [1,2,3]  median 2
+a = [1, 2]      b = [3, 4]      merged [1,2,3,4] median 2.5
+
+partition both arrays so left half size == right half size
+median = max(left) for odd, (max(left)+min(right))/2 for even
+
+O(log(min(m, n))) by binary searching the smaller array""")
+    ),
+
+    "find-duplicate-number": _canvas(
+        _ascii("""nums = [1, 3, 4, 2, 2]
+index:   0  1  2  3  4
+
+treat value as a pointer: 0 -> 1 -> 3 -> 2 -> 4 -> 2
+                                                 ^ cycle
+
+Floyd: slow 1 step, fast 2 steps; they meet inside the cycle,
+then walk from 0 to find the entry = 2""")
+    ),
+
+    "two-sum-sorted": _canvas(
+        _cells([2, 7, 11, 15], hot=(0, 1))
+        + _note("sorted ascending, target = 9  →  2 + 7 = 9")
+        + _note("answer is 1-indexed: [1, 2]")
+        + _note("two pointers: move left up when the sum is too small, right down when too big.")
+    ),
+
+    "bubble-sort-basic": _canvas(
+        _ascii("""[5, 1, 4, 2, 8]
+
+pass 1: 1 4 2 5 8     (8 bubbles to the end)
+pass 2: 1 2 4 5 8     (5 fixed)
+pass 3: 1 2 4 5 8     no swaps -> stop early
+
+adjacent swaps; each pass fixes one more slot from the right""")
+    ),
+
+    "merge-sorted-arrays": _canvas(
+        _ascii("""nums1 = [1, 2, 3]
+nums2 = [2, 5, 6]
+
+merge: 1 2 2 3 5 6
+
+two pointers, take the smaller head each step -> O(m + n)""")
+    ),
+
+    "sort-an-array": _canvas(
+        _ascii("""[5, 2, 3, 1]
+
+merge sort: split -> sort halves -> merge
+  [5,2] [3,1]
+  [2,5] [1,3]
+  [1,2,3,5]
+
+quick sort: partition around a pivot, recurse on both sides
+both are O(n log n) average""")
+    ),
+
+    "majority-element-vote": _canvas(
+        _cells([2, 2, 1, 1, 1, 2, 2])
+        + _note("the majority value appears more than n/2 = 3 times  →  2 appears 4 times")
+        + _note("Boyer-Moore: keep a candidate and a count; matching values +1, others -1, swap when it hits 0.")
+    ),
+
+    "group-anagrams": _canvas(
+        _ascii("""["eat", "tea", "tan", "ate", "nat", "bat"]
+
+sorted keys:
+eat -> aet     tea -> aet     ate -> aet
+tan -> ant     nat -> ant
+bat -> abt
+
+groups: [eat, tea, ate]  [tan, nat]  [bat]""")
+    ),
+
 }
 
 
