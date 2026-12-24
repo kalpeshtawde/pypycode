@@ -859,6 +859,232 @@ bat -> abt
 groups: [eat, tea, ate]  [tan, nat]  [bat]""")
     ),
 
+    # --------------------------------------------------------- graphs & trees
+    "course-prerequisites": _canvas(
+        _ascii("""prerequisites [[1,0],[2,1]]  ->  take 0, then 1, then 2
+
+0 --> 1 --> 2        no cycle -> possible
+
+cycle case: [[1,0],[0,1]]
+0 <--> 1             impossible -> False""")
+        + _note("DFS colouring: a back edge to a node still on the stack means a cycle.")
+    ),
+
+    "course-schedule-ii": _canvas(
+        _ascii("""prerequisites [[1,0],[2,1],[3,2]]
+
+in-degree: 0:0  1:1  2:1  3:1
+
+queue [0] -> emit 0, release 1
+queue [1] -> emit 1, release 2
+queue [2] -> emit 2, release 3
+queue [3] -> emit 3
+
+order: 0 1 2 3""")
+    ),
+
+    "all-paths-source-target": _canvas(
+        _ascii("""DAG: 0 -> 1 -> 3
+      \\       ^
+       -> 2 ---
+
+paths from 0 to 3:
+  [0, 1, 3]
+  [0, 2, 3]
+
+DFS with backtracking: push, recurse, pop.""")
+    ),
+
+    "clone-graph": _canvas(
+        _ascii("""original            clone (new nodes, same shape)
+0 - 1               0' - 1'
+|   |               |    |
+2 - +               2' - +
+
+hash map: original node -> cloned node
+visit a node once; reuse the copy for already-seen neighbours""")
+    ),
+
+    "word-ladder-transform": _canvas(
+        _ascii("""hit -> hot -> dot -> dog -> cog
+
+each step changes exactly one letter
+every intermediate word must be in the dictionary
+
+BFS gives the shortest chain: 5 words, 4 transformations""")
+    ),
+
+    "minimum-spanning-tree": _canvas(
+        _ascii("""edges sorted by cost: (0,1,1) (1,2,2) (0,2,3) (2,3,4)
+
+take 0-1 (1)   sets {0,1} {2} {3}
+take 1-2 (2)   sets {0,1,2} {3}
+skip 0-2 (3)   would form a cycle
+take 2-3 (4)   all connected
+
+MST cost = 1 + 2 + 4 = 7, using V-1 = 3 edges""")
+    ),
+
+    "cheapest-route-weighted-graph": _canvas(
+        _ascii("""n = 3, edges [[0,1,4],[1,2,3],[0,2,10]], src 0 -> dst 2
+
+0 --4--> 1 --3--> 2
+ \\               ^
+  \\-----10------/
+
+Dijkstra settles 1 (4) before 2 (10), so 2 becomes 7, not 10
+
+answer = 7""")
+    ),
+
+    "count-shortest-paths": _canvas(
+        _ascii("""roads: 0-1 (1), 1-3 (1), 0-2 (1), 2-3 (1)
+
+0 -> 1 -> 3   cost 2
+0 -> 2 -> 3   cost 2
+
+two shortest paths -> answer 2
+
+count[node] += count[previous] whenever the distance ties""")
+    ),
+
+    "cheapest-flights-k-stops": _canvas(
+        _ascii("""flights 0->1 (100), 1->2 (100), 0->2 (500)
+
+k = 0  (no stops, one flight)  -> 0->2 direct = 500
+k = 1  (one stop allowed)      -> 0->1->2    = 200
+
+state is (city, stops used), not just city""")
+    ),
+
+    "island-perimeter": _canvas(
+        _grid([
+            ["0", "1", "0", "0"],
+            ["1", "1", "1", "0"],
+            ["0", "1", "0", "0"],
+        ], hot=[(0, 1), (1, 0), (1, 1), (1, 2), (2, 1)])
+        + _note("each land cell starts with 4 edges; every shared edge removes 2")
+        + _note("5 cells * 4 = 20, shared edges 4 * 2 = 8  ->  perimeter 12")
+    ),
+
+    "shortest-path-binary-matrix": _canvas(
+        _ascii("""0 0 0        8 directions (including diagonals)
+1 1 0
+1 1 0        path: (0,0)->(0,1)->(0,2)->(1,2)->(2,2)
+             length 5 cells
+
+BFS on the grid; 1 = blocked""")
+    ),
+
+    "n-queens-puzzle": _canvas(
+        _ascii("""n = 4, one valid board
+
+. Q . .        no two queens share
+. . . Q        a row, column or diagonal
+Q . . .
+. . Q .
+
+check columns + two diagonals (r+c, r-c) in sets""")
+    ),
+
+    "container-most-water-3d": _canvas(
+        _ascii("""binary matrix -> histogram per row -> largest rectangle
+
+1 0 1 0
+1 1 1 1        heights per row: [1,0,1,0] [2,1,2,1]
+1 1 1 1                        [3,2,3,2]
+
+largest rectangle in a histogram = 6""")
+    ),
+
+    "binary-tree-right-view": _canvas(
+        _ascii("""        1          <- 1
+       / \\
+      2   3        <- 3 (rightmost of the level)
+       \\   \\
+        5   4      <- 4
+
+answer: [1, 3, 4]""")
+        + _note("BFS level by level and take the last node of each level.")
+    ),
+
+    "diameter-of-tree": _canvas(
+        _ascii("""        1
+       / \\
+      2   3
+     / \\
+    4   5
+   /
+  6
+
+longest path: 6 -> 4 -> 2 -> 5  (4 edges)
+or 6 -> 4 -> 2 -> 1 -> 3         (4 edges)
+
+diameter = height(left) + height(right) at some node""")
+    ),
+
+    "balanced-tree-check": _canvas(
+        _ascii("""balanced                 not balanced
+      1                        1
+     / \\                      /
+    2   3                     2
+   / \\                      /
+  4   5                     3
+                           /
+heights differ by <= 1    4
+
+bottom-up: return the height, or -1 as soon as a node is unbalanced""")
+    ),
+
+    "symmetric-tree": _canvas(
+        _ascii("""        1
+       / \\
+      2   2
+     / \\ / \\
+    3  4 4  3      mirror image -> True
+
+compare left.left with right.right, left.right with right.left""")
+    ),
+
+    "path-sum-tree": _canvas(
+        _ascii("""        5
+       / \\
+      4   8
+     /   / \\
+    11  13  4
+   / \\      \\
+  7   2      1
+
+target 22:  5 -> 4 -> 11 -> 2  = 22   -> True
+
+sum must reach a leaf, not just any node""")
+    ),
+
+    "kth-smallest-bst": _canvas(
+        _ascii("""        3
+       / \\
+      1   4
+       \\
+        2
+
+inorder: 1 2 3 4
+k = 1 -> 1      k = 3 -> 3
+
+inorder traversal of a BST is sorted; stop at the kth pop""")
+    ),
+
+    "max-depth-n-ary-tree": _canvas(
+        _ascii("""1
+├── 3
+│   ├── 5
+│   └── 6
+└── 2
+
+depth = 3  (1 -> 3 -> 5)
+
+level-order input: [1, null, 3, 2, 4, null, 5, 6]""")
+    ),
+
 }
 
 
