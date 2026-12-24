@@ -1085,6 +1085,212 @@ depth = 3  (1 -> 3 -> 5)
 level-order input: [1, null, 3, 2, 4, null, 5, 6]""")
     ),
 
+    # ------------------------------------------- linked lists & tree orders
+    "inorder-traversal": _canvas(
+        _ascii("""        2
+       / \\
+      1   3
+
+left -> root -> right
+
+inorder: 1 2 3      (a BST comes out sorted)""")
+    ),
+
+    "preorder-traversal": _canvas(
+        _ascii("""        2
+       / \\
+      1   3
+
+root -> left -> right
+
+preorder: 2 1 3     (useful to copy a tree)""")
+    ),
+
+    "postorder-traversal": _canvas(
+        _ascii("""        2
+       / \\
+      1   3
+
+left -> right -> root
+
+postorder: 1 3 2    (useful to delete or evaluate a tree)""")
+    ),
+
+    "merge-two-binary-trees": _canvas(
+        _ascii("""tree 1        tree 2          merged (sums)
+   1             2                  3
+  / \\           / \\                / \\
+ 3   2         1   3              4   5
+
+overlapping nodes add; missing nodes are copied as-is""")
+    ),
+
+    "middle-of-linked-list": _canvas(
+        _chain([1, 2, 3, 4, 5], "odd length -> middle is 3")
+        + _chain([1, 2, 3, 4], "even length -> second middle is 3")
+        + _note("slow moves 1 step, fast moves 2; when fast stops, slow is the middle.")
+    ),
+
+    "palindrome-linked-list": _canvas(
+        _chain([1, 2, 2, 1], "reads the same forwards and backwards -> True")
+        + _chain([1, 2, 3], "1 2 3 vs 3 2 1 -> False")
+        + _note("Find the middle, reverse the second half, then compare pairwise.")
+    ),
+
+    "remove-linked-list-elements": _canvas(
+        _chain([1, 2, 6, 3, 4, 5, 6], "before, removing 6")
+        + _chain([1, 2, 3, 4, 5], "after")
+        + _note("Use a dummy head so removing the first node is not a special case.")
+    ),
+
+    "reverse-linked-list-k-group": _canvas(
+        _chain([1, 2, 3, 4, 5], "before, k = 2")
+        + _chain([2, 1, 4, 3, 5], "after: 5 is left alone because fewer than k remain")
+    ),
+
+    "add-two-numbers-list": _canvas(
+        _ascii("""digits are stored in reverse order
+
+2 -> 4 -> 3      means 342
+5 -> 6 -> 4      means 465
+                ------
+                 807   ->  7 -> 0 -> 8
+
+add digit by digit, carry 1 to the next node""")
+    ),
+
+    "linked-list-cycle-start": _canvas(
+        _ascii("""3 -> 2 -> 0 -> -4
+     ^              |
+     |______________|
+
+slow and fast meet inside the loop
+then one pointer restarts at the head; both move 1 step
+they meet at the entry node: 2""")
+    ),
+
+    "linked-list-nth-from-end": _canvas(
+        _chain([1, 2, 3, 4, 5], "n = 2, remove the 2nd from the end")
+        + _chain([1, 2, 3, 5], "after: 4 removed")
+        + _note("Two pointers n apart: when fast hits the end, slow is just before the target.")
+    ),
+
+    "odd-even-linked-list": _canvas(
+        _chain([1, 2, 3, 4, 5], "positions 1,3,5 then 2,4")
+        + _chain([1, 3, 5, 2, 4], "after regrouping")
+        + _note("Relink odd nodes together, then attach the even chain.")
+    ),
+
+    "flatten-binary-tree": _canvas(
+        _ascii("""        1                1
+       / \\                \\
+      2   5       -->       2
+     / \\   \\                 \\
+    3   4   6                 3
+                              \\
+                               4
+                                \\
+                                 5
+                                  \\
+                                   6
+
+preorder order, all right pointers, no left children""")
+    ),
+
+    "inorder-successor-bst": _canvas(
+        _ascii("""        5
+       / \\
+      3   6
+     / \\
+    2   4
+
+p = 4  ->  successor is 5  (next value in inorder: 2 3 4 5 6)
+p = 6  ->  no successor
+
+walk right once then leftmost, or track the last ancestor you turned left from""")
+    ),
+
+    "bst-iterator": _canvas(
+        _ascii("""        7
+       / \\
+      3   15
+         /  \\
+        9    20
+
+next() sequence: 3, 7, 9, 15, 20
+
+stack holds the left spine; on next(), pop and push the right child's spine""")
+    ),
+
+    "count-good-nodes": _canvas(
+        _ascii("""        3
+       / \\
+      1   4
+     / \\  /
+    3  1 5
+
+good = no node on the root path is greater than it
+3 good, 4 good, 5 good, 3 (left leaf) good  ->  4 good nodes
+
+carry the max value seen so far down the recursion""")
+    ),
+
+    "longest-univalue-path": _canvas(
+        _ascii("""        5
+       / \\
+      4   5
+     / \\   \\
+    1   1   5
+
+longest path where every node has the same value:
+5 -> 5 -> 5   (2 edges)
+
+answer = 2""")
+    ),
+
+    "path-sum-iii": _canvas(
+        _ascii("""        10
+       /  \\
+      5   -3
+     / \\    \\
+    3   2    11
+   / \\   \\
+  3  -2   1
+
+target 8:   5 -> 3        (2 paths at different depths)
+            5 -> 2 -> 1
+            10 -> -3 -> 11? no
+
+prefix sums on the root path, count matching (current - target)""")
+    ),
+
+    "zigzag-level-order": _canvas(
+        _ascii("""        3
+       / \\
+      9   20
+         /  \\
+        15   7
+
+level 0: [3]
+level 1: [20, 9]     <- reversed
+level 2: [15, 7]
+
+result: [[3], [20, 9], [15, 7]]""")
+    ),
+
+    "serialize-tree": _canvas(
+        _ascii("""        1
+       / \\
+      2   3
+         / \\
+        4   5
+
+preorder with nulls marked as #:
+1,2,#,#,3,4,#,#,5,#,#
+
+deserialize rebuilds the same shape in one pass""")
+    ),
+
 }
 
 
