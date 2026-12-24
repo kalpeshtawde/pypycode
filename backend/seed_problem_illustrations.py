@@ -1291,6 +1291,442 @@ preorder with nulls marked as #:
 deserialize rebuilds the same shape in one pass""")
     ),
 
+    # --------------------------------------------- backtracking & recursion
+    "combination-sum": _canvas(
+        _ascii("""candidates [2,3,6,7]   target 7
+
+2+2+3 = 7        [2,2,3]
+7     = 7        [7]
+
+reuse allowed: recurse with the same index, stop when the sum exceeds the target""")
+    ),
+
+    "generate-all-subsets": _canvas(
+        _ascii("""nums = [1, 2, 3]
+
+[] [1] [2] [3] [1,2] [1,3] [2,3] [1,2,3]
+
+for each element: either include it or skip it -> 2^n subsets""")
+    ),
+
+    "generate-parentheses": _canvas(
+        _ascii("""n = 2
+
+(())   ()()
+
+rule: add '(' while open < n
+      add ')' while close < open""")
+    ),
+
+    "permutation-generator": _canvas(
+        _ascii("""nums = [1, 2, 3]      n! = 6 orders
+
+123 132 213 231 312 321
+
+swap the current position with each later index, recurse, swap back""")
+    ),
+
+    "palindrome-partitioning": _canvas(
+        _ascii("""s = "aab"
+
+a | a | b
+aa | b
+
+every piece must be a palindrome -> 2 partitions""")
+    ),
+
+    "find-leaves-binary-tree": _canvas(
+        _ascii("""        1
+       / \\
+      2   3
+     / \\   \\
+    4   5   6
+
+leaves layer 1: [4, 5, 6]   remove them
+leaves layer 2: [2, 3]
+leaves layer 3: [1]
+
+[[4,5,6], [2,3], [1]]""")
+    ),
+
+    "flatten-nested-list": _canvas(
+        _ascii("""[1, [2, [3, 4]], 5]
+
+      ->  [1, 2, 3, 4, 5]
+
+recurse into every list; append scalars in order""")
+    ),
+
+    "power-function": _canvas(
+        _ascii("""pow(2, 10)
+
+2^10 = (2^5)^2
+2^5  = 2 * (2^2)^2
+even exponent -> square half; odd -> multiply one extra factor
+
+O(log n) multiplications""")
+    ),
+
+    # ------------------------------------------------------ greedy & intervals
+    "jump-game-greedy": _canvas(
+        _ascii("""nums = [2, 3, 1, 1, 4]
+
+reachable end after each index:
+0 -> up to 2
+1 -> up to 4      covers the last index -> True
+
+track the farthest index reachable so far""")
+    ),
+
+    "gas-station-circuit": _canvas(
+        _ascii("""gas  = [1, 2, 3, 4, 5]
+cost = [3, 4, 5, 1, 2]
+
+net:  -2 -2 -2 +3 +3     total = 0 -> a circuit exists
+
+start after the last point where the running sum went negative: index 3""")
+    ),
+
+    "candy-distribution": _canvas(
+        _ascii("""ratings [1, 0, 2]
+
+left pass:  1 1 2      (higher than the left neighbour -> +1)
+right pass: 2 1 2      (higher than the right neighbour -> +1)
+
+candies = 2 + 1 + 2 = 5""")
+    ),
+
+    "task-scheduler": _canvas(
+        _ascii("""tasks A A A B B B, cooldown n = 2
+
+A B idle A B idle A B    -> 8 intervals
+
+(max count - 1) * (n + 1) + (tasks with the max count)""")
+    ),
+
+    "three-sum-triplets": _canvas(
+        _ascii("""nums = [-1, 0, 1, 2, -1, -4]
+
+sort: -4 -1 -1 0 1 2
+
+-1 + 0 + 1 = 0   -> [-1, 0, 1]
+-1 -1 + 2  = 0   -> [-1, -1, 2]
+
+fix one number, then two pointers on the rest""")
+    ),
+
+    "container-with-most-water": _canvas(
+        _ascii("""height = [1,8,6,2,5,4,8,3,7]
+
+L at 8, R at 7: width 7, area min(8,7)*7 = 49
+
+move the shorter side inward each step -> O(n)""")
+    ),
+
+    "largest-rectangle-histogram": _canvas(
+        _ascii("""heights = [2, 1, 5, 6, 2, 3]
+
+      █
+      █ █
+█     █ █
+█ █ █ █ █
+
+bars 5 and 6 give 5*2 = 10
+
+monotonic stack: pop when a shorter bar arrives""")
+    ),
+
+    "minimum-size-subarray-sum": _canvas(
+        _ascii("""nums = [2, 3, 1, 2, 4, 3]     target 7
+
+[4, 3] sums to 7 -> length 2
+
+sliding window: grow until sum >= target, then shrink from the left""")
+    ),
+
+    "sliding-window-max": _canvas(
+        _ascii("""nums = [1, 3, -1, -3, 5, 3, 6, 7]     k = 3
+
+windows:     3   3   5   5   6   7
+
+monotonic deque of indices, largest at the front""")
+    ),
+
+    "fruit-into-baskets": _canvas(
+        _ascii("""fruits = [1, 2, 1, 2, 3]
+
+longest window with at most 2 distinct types: [1,2,1,2] -> 4
+
+slide the window; shrink when a third type appears""")
+    ),
+
+    "subarray-sum-equals-k": _canvas(
+        _ascii("""nums = [1, 1, 1]     k = 2
+
+[1,1] at 0..1 and 1..2  -> 2
+
+prefix sums: count how often (prefix - k) has been seen""")
+    ),
+
+    # --------------------------------------------------------------- design
+    "lru-cache-design": _canvas(
+        _ascii("""capacity 2
+
+put(1,1) put(2,2)      order: 1 2 (1 is oldest)
+get(1)                 order: 2 1 (1 is now newest)
+put(3,3)               evicts 2 -> order: 1 3
+
+hash map + doubly linked list: O(1) get and put""")
+    ),
+
+    "min-stack": _canvas(
+        _ascii("""push 5   stack [5]      min 5
+push 3   stack [5,3]    min 3
+pop      stack [5]      min 5
+
+keep a parallel stack of minimums so getMin is O(1)""")
+    ),
+
+    "design-twitter": _canvas(
+        _ascii("""postTweet(1, 5)
+postTweet(1, 3)
+postTweet(2, 6)
+getNewsFeed(1)  ->  [6, 3, 5]   (followee 2 plus self, newest first)
+
+merge the followees' tweet lists with a heap, cap at 10""")
+    ),
+
+    "kth-largest-stream": _canvas(
+        _ascii("""k = 3, initial [4, 5, 8, 2]
+
+add 3  -> 3rd largest of [2,3,4,5,8] = 4
+add 5  -> 3rd largest = 5
+add 10 -> 3rd largest = 5
+
+keep a min-heap of size k; the root is the answer""")
+    ),
+
+    "trie-builder": _canvas(
+        _ascii("""insert apple, app
+
+(root) -> a -> p -> p -> l -> e  (*)
+                    \\-> (*)
+
+search("app")   -> True   (node marked as a word)
+starts("ap")    -> True   (path exists)""")
+    ),
+
+    # ---------------------------------------------------------------- grids
+    "rotate-image-matrix": _canvas(
+        _ascii("""1 2 3        7 4 1
+4 5 6   ->   8 5 2
+7 8 9        9 6 3
+
+transpose (swap i,j) then reverse every row""")
+    ),
+
+    "matrix-diagonal-traverse": _canvas(
+        _ascii("""1 2 3
+4 5 6
+7 8 9
+
+order: 1 | 2 4 | 7 5 3 | 6 8 | 9
+       up  down   up      down  up
+
+walk r+c diagonals, flipping direction each time""")
+    ),
+
+    "matrix-zero-spreader": _canvas(
+        _ascii("""1 1 1        1 0 1
+1 0 1   ->   0 0 0
+1 1 1        1 0 1
+
+remember which rows and columns had a zero, then zero them""")
+    ),
+
+    "rotting-spread": _canvas(
+        _ascii("""2 1 1        2 2 1
+1 1 0   ->   2 2 0
+0 1 1        0 2 1
+
+minute 1: the 1s next to a 2 turn rotten
+BFS from all rotten cells at once; answer 4 minutes""")
+    ),
+
+    "surrounded-regions": _canvas(
+        _ascii("""X X X X        X X X X
+X O O X   ->   X X X X
+X X O X        X X X X
+X O X X        X O X X
+
+an O touching the border is safe; flood fill from the border""")
+    ),
+
+    "pacific-atlantic-water": _canvas(
+        _ascii("""heights
+1 2 2 3 5
+3 2 3 4 4
+2 4 5 3 1
+6 7 1 4 5
+5 1 1 2 4
+
+water flows to equal or lower neighbours
+cells reaching BOTH oceans: reverse BFS from each border""")
+    ),
+
+    "word-search-grid": _canvas(
+        _ascii("""A B C E
+S F C S
+A D E E
+
+word "ABCCED" -> A(0,0) B(0,1) C(0,2) C(1,2) E(2,2) D(2,1)
+
+DFS in 4 directions, mark visited, backtrack""")
+    ),
+
+    "valid-sudoku": _canvas(
+        _ascii("""5 3 . | . 7 . | . . .
+6 . . | 1 9 5 | . . .
+
+rule: no repeat in a row, column or 3x3 box
+
+track seen digits per row, per column and per box""")
+    ),
+
+    # --------------------------------------------------------------- arrays
+    "two-pointer-remove-duplicates": _canvas(
+        _cells([1, 1, 2, 2, 3], hot=(0, 2, 4))
+        + _note("unique prefix becomes 1, 2, 3  ->  k = 3")
+        + _note("write pointer places each new value; read pointer scans.")
+    ),
+
+    "rotate-array": _canvas(
+        _cells([1, 2, 3, 4, 5, 6, 7])
+        + _note("rotate right by k = 3")
+        + _cells([5, 6, 7, 1, 2, 3, 4])
+        + _note("reverse all, reverse first k, reverse the rest.")
+    ),
+
+    "product-except-self": _canvas(
+        _ascii("""nums = [1, 2, 3, 4]
+
+prefix:  1  1  2  6
+suffix: 24 12  4  1
+result: 24 12  8  6
+
+out[i] = prefix product * suffix product, no division""")
+    ),
+
+    "single-number-xor": _canvas(
+        _ascii("""nums = [4, 1, 2, 1, 2]
+
+4 ^ 1 ^ 2 ^ 1 ^ 2 = 4
+
+x ^ x = 0 and x ^ 0 = x, so pairs cancel out""")
+    ),
+
+    "number-of-1-bits": _canvas(
+        _ascii("""n = 11  ->  1011
+
+1011 & 1 = 1   count 1
+n >>= 1 ...
+
+or: n &= n - 1 clears the lowest set bit, so count the iterations""")
+    ),
+
+    "reverse-words-sentence": _canvas(
+        _ascii(""""  the sky  is blue  "
+
+-> "blue is sky the"
+
+split on whitespace, reverse the list, join with one space""")
+    ),
+
+    "longest-substring-without-repeating": _canvas(
+        _ascii("""s = "abcabcbb"
+
+window "abc" -> length 3, then 'a' repeats -> move the start
+
+last seen index per character; start = max(start, last + 1)""")
+    ),
+
+    "sort-k-sorted-array": _canvas(
+        _ascii("""nums = [2, 1, 4, 3, 6, 5]     k = 2
+
+every element is at most 2 places from its sorted spot
+
+min-heap of size k+1: push, pop the smallest each step""")
+    ),
+
+    "top-k-frequent-elements": _canvas(
+        _ascii("""nums = [1, 1, 1, 2, 2, 3]     k = 2
+
+counts: 1 -> 3,  2 -> 2,  3 -> 1
+
+top 2: [1, 2]
+
+bucket by frequency, or a size-k heap""")
+    ),
+
+    "simplify-path": _canvas(
+        _ascii(""""/a/./b/../../c/"
+
+split on '/', use a stack:
+"a" push      "b" push
+"." skip      ".." pop
+
+result "/c\"""")
+    ),
+
+    "number-to-roman": _canvas(
+        _ascii("""1994 -> MCMXCIV
+
+1000 M
+ 900 CM
+  90 XC
+   4 IV
+
+greedy over value-symbol pairs, largest first""")
+    ),
+
+    "integer-to-english": _canvas(
+        _ascii("""12345 -> "Twelve Thousand Three Hundred Forty Five"
+
+12 | 345
+thousands  hundreds/tens/ones
+
+handle 0-19, tens, hundreds, then scale words""")
+    ),
+
+    "max-points-on-line": _canvas(
+        _ascii("""points [[1,1],[2,2],[3,3]]
+
+all three share the slope 1 -> 3 points
+
+for each point, count slopes to the others in a hash map""")
+    ),
+
+    "minimum-path-cost-grid": _canvas(
+        _ascii("""1 3 1
+1 5 1
+4 2 1
+
+best route: 1 -> 3 -> 1 -> 1 -> 1 = 7
+
+dp[r][c] = cost + min(above, left)""")
+    ),
+
+    "path-minimum-effort": _canvas(
+        _ascii("""heights
+1 2 2
+3 8 2
+5 3 5
+
+effort = max height change along the path -> 2
+
+Dijkstra where the distance is the largest step so far""")
+    ),
+
 }
 
 
