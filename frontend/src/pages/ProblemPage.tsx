@@ -640,8 +640,19 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
   const testRows = useMemo(() => (submission ? buildTestCaseRows(submission, problem?.testCases) : []), [submission, problem?.testCases]);
 
   useEffect(() => {
-    setExpandedTest(null);
-  }, [submission?.id, submission?.status, submission?.createdAt]);
+    if (!submission || testRows.length === 0) {
+      setExpandedTest(null);
+      return;
+    }
+    // A quick "Run" executes a single case, so open its details immediately.
+    if (testRows.length === 1) {
+      setExpandedTest(testRows[0].index);
+      return;
+    }
+    // Otherwise open the first failing case so the reason is visible.
+    const firstFailure = testRows.find((row) => !row.passed);
+    setExpandedTest(firstFailure ? firstFailure.index : null);
+  }, [submission?.id, submission?.status, submission?.createdAt, testRows]);
 
   if (!problem) {
     return <div className="flex items-center justify-center h-64 text-slate-600 dark:text-slate-400 font-mono">Loading…</div>;
