@@ -1727,6 +1727,618 @@ effort = max height change along the path -> 2
 Dijkstra where the distance is the largest step so far""")
     ),
 
+    # ------------------------------------------------------- final sweep
+    "accounts-merge": _canvas(
+        _ascii("""accounts:
+  John  a@x  b@x
+  John  b@x  c@x
+  Mary  m@x
+
+a@x and c@x share b@x -> one account:
+  John  a@x  b@x  c@x
+  Mary  m@x
+
+union-find on emails, then group by root""")
+    ),
+
+    "alien-dictionary": _canvas(
+        _ascii("""words ["wrt", "wrf", "er", "ett", "rftt"]
+
+wrt < wrf   ->  t before f
+wrf < er    ->  w before e
+er  < ett   ->  r before t
+ett < rftt  ->  e before r
+
+order: w e r t f""")
+    ),
+
+    "critical-servers-network": _canvas(
+        _ascii("""0 --- 1 --- 3
+ \\   /
+  \\ /
+   2
+
+edges 0-1, 1-2, 2-0 form a cycle (no single edge breaks it)
+edge 1-3 is a bridge: removing it isolates 3
+
+Tarjan: low[child] > disc[parent] -> bridge""")
+    ),
+
+    "max-water-flow": _canvas(
+        _ascii("""source S, sink T
+
+S --10--> A --5--> T
+S --8---> B --8--> T
+
+bottleneck per path: min(10,5) = 5, min(8,8) = 8
+total flow = 13 (min cut = 13)
+
+BFS for augmenting paths (Edmonds-Karp)""")
+    ),
+
+    "reconstruct-itinerary": _canvas(
+        _ascii("""tickets [MUC,LHR] [JFK,MUC] [SFO,SJC] [LHR,SFO]
+
+start JFK
+
+JFK -> MUC -> LHR -> SFO -> SJC
+
+use every ticket once: Hierholzer, always take the smallest next
+city and build the route backwards""")
+    ),
+
+    "regular-expression-match": _canvas(
+        _ascii("""s = "aab"      p = "c*a*b"
+
+c*  -> zero copies of c
+a*  -> two copies of a      matches "aa"
+b   -> one b                matches "b"
+
+'.' matches any single character, '*' repeats the previous element
+dp[i][j]: does s[:i] match p[:j]""")
+    ),
+
+    "word-ladder": _canvas(
+        _ascii("""hit -> hot -> dot -> dog -> cog
+         \\-> lot -> log -/
+
+shortest chain = 5 words (4 changes)
+
+BFS over one-letter mutations; only dictionary words allowed""")
+    ),
+
+    "word-search-ii": _canvas(
+        _ascii("""board        words ["oath", "pea", "eat", "rain"]
+
+o a t h      oath: o(0,0) a(0,1) t(0,2) h(0,3)
+a b c d      eat : e(2,2) a(1,2) t(0,2)? no -> e-a-t path
+e f g h
+
+put the words in a trie, then DFS the board once""")
+    ),
+
+    "number-of-provinces": _canvas(
+        _ascii("""isConnected
+1 1 0
+1 1 0        cities 0 and 1 connected, 2 alone
+0 0 1
+
+provinces = 2
+
+union-find or DFS over the adjacency matrix""")
+    ),
+
+    "minimum-height-trees": _canvas(
+        _ascii("""path 0 - 1 - 2 - 3
+
+root 1 -> height 2
+root 2 -> height 2
+
+answer [1, 2]
+
+peel leaves layer by layer (topological trim) until 1-2 nodes remain""")
+    ),
+
+    "top-k-frequent": _canvas(
+        _ascii("""nums = [1, 1, 1, 2, 2, 3]     k = 2
+
+counts: 1 -> 3,  2 -> 2,  3 -> 1
+
+top 2 most frequent: [1, 2]""")
+    ),
+
+    "range-sum-query": _canvas(
+        _ascii("""nums = [-2, 0, 3, -5, 2, -1]
+
+prefix: 0 -2 -2  1 -4 -2 -3
+
+sum(0, 2) = prefix[3] - prefix[0] = 1 - 0 = 1
+sum(2, 5) = prefix[6] - prefix[2] = -3 - (-2) = -1
+
+build the prefix array once -> O(1) per query""")
+    ),
+
+    "stock-span-calculator": _canvas(
+        _ascii("""prices 100 80 60 70 60 75 85
+spans    1  1  1  2  1  4  6
+
+span = consecutive days back with price <= today
+
+monotonic decreasing stack of (price, span)""")
+    ),
+
+    "sum-of-subarray-minimums": _canvas(
+        _ascii("""nums = [3, 1, 2, 4]
+
+subarrays and their minimums:
+[3]=3 [1]=1 [2]=2 [4]=4
+[3,1]=1 [1,2]=1 [2,4]=2
+[3,1,2]=1 [1,2,4]=1
+[3,1,2,4]=1
+                       total = 17
+
+for each element: how many subarrays have it as the minimum""")
+    ),
+
+    "peak-profit-window": _canvas(
+        _ascii("""prices = [7, 1, 5, 3, 6, 4]
+
+buy 1, sell 6  ->  profit 5
+
+track the minimum price so far; profit = price - min_so_far""")
+    ),
+
+    "max-probability-path": _canvas(
+        _ascii("""edges (0,1) p .5   (1,2) p .5   (0,2) p .2
+
+0 -> 2 direct           0.2
+0 -> 1 -> 2             0.25
+
+answer 0.25
+
+Dijkstra with a max-heap on probability (multiply along the way)""")
+    ),
+
+    "cheapest-flight-discount": _canvas(
+        _ascii("""flights 0->1 (10), 1->2 (10)
+
+no discount:      20
+discount 0->1:    5 + 10 = 15
+discount 1->2:    10 + 5 = 15
+
+state (city, discount_used): 15""")
+    ),
+
+    "bitwise-and-range": _canvas(
+        _ascii("""left 5, right 7   ->   101 & 110 & 111 = 100 = 4
+
+the answer is the common prefix of left and right
+
+shift both right until equal, then shift back""")
+    ),
+
+    "coin-game-winner": _canvas(
+        _ascii("""coins [8, 15, 3, 7]
+
+players take from either end
+first player wins? yes -> True
+
+dp[i][j] = max(coins[i] - dp[i+1][j], coins[j] - dp[i][j-1])""")
+    ),
+
+    "count-islands-perimeter": _canvas(
+        _grid([
+            ["0", "1", "0"],
+            ["1", "1", "1"],
+            ["0", "1", "0"],
+        ], hot=[(0, 1), (1, 0), (1, 1), (1, 2), (2, 1)])
+        + _note("plus shape: 5 cells, 4 shared edges")
+        + _note("perimeter = 5*4 - 4*2 = 12")
+    ),
+
+    "count-of-smaller-numbers-after-self": _canvas(
+        _ascii("""nums = [5, 2, 6, 1]
+
+5 -> 2, 1          = 2
+2 -> 1             = 1
+6 -> 1             = 1
+1 -> none          = 0
+
+counts [2, 1, 1, 0]
+
+merge sort counting inversions, or a Fenwick tree""")
+    ),
+
+    "find-all-duplicates": _canvas(
+        _cells([4, 3, 2, 7, 8, 2, 3, 1], hot=(2, 3))
+        + _note("values in 1..n, each appears once or twice  ->  duplicates [2, 3]")
+        + _note("negate the value at index |x|-1 to mark visits; a second hit is a duplicate.")
+    ),
+
+    "find-anagram-windows": _canvas(
+        _ascii("""s = "cbaebabacd"     p = "abc"
+
+windows of length 3:
+cba (0) ok   bae(1) no   aeb(2) no   eba(3) no
+bab(4) no    aba(5) no   bac(6) ok
+
+indices [0, 6]
+
+sliding window of character counts""")
+    ),
+
+    "generate-ip-addresses": _canvas(
+        _ascii(""""25525511135"
+
+255.255.11.135
+255.255.111.35
+
+four parts, each 0-255, no leading zeros
+
+backtrack: place 1-3 digits per part, four parts total""")
+    ),
+
+    "longest-subarray-sum-k": _canvas(
+        _ascii("""nums = [1, 2, 3, 1, 1, 1, 1]     K = 3
+
+[1,2] [3] [1,1,1] -> longest is 3
+
+positive numbers -> sliding window: shrink while sum > K""")
+    ),
+
+    "max-subarray-length-k": _canvas(
+        _ascii("""nums = [1, 4, 2, 10, 23, 3, 1, 0, 20]     k = 4
+
+windows of length 4:
+1+4+2+10 = 17
+4+2+10+23 = 39   <- max
+...
+
+sliding window: add the entering value, subtract the leaving one""")
+    ),
+
+    "min-bracket-additions": _canvas(
+        _ascii("""s = "())("
+
+( ) ) (     one extra ')' and one unmatched '('
+            -> 2 insertions needed
+
+count opens; when a ')' has no open, add one; finish by closing leftovers""")
+    ),
+
+    "min-cost-reach-in-time": _canvas(
+        _ascii("""maxTime 30, fees [5,1,2,20,20,3]
+edges 0-1(10) 1-2(10) 2-5(10) 0-3(1) 3-4(10) 4-5(10)
+
+0->1->2->5  time 30  fee 5+1+2+3 = 11
+0->3->4->5  time 21  fee 5+20+20+3 = 48
+
+cheapest within the time budget = 11
+
+Dijkstra over (city, elapsed time) ordered by fee""")
+    ),
+
+    "number-of-connected-components": _canvas(
+        _ascii("""n = 5, edges [[0,1],[1,2],[3,4]]
+
+0 - 1 - 2      3 - 4       (node 4? no: 0-1-2 and 3-4)
+
+components = 2
+
+union each edge, count distinct roots""")
+    ),
+
+    "number-of-ways-to-decode": _canvas(
+        _ascii("""s = "1*"      '*' is any digit 1-9
+
+1 1 -> 11 (K)   1 2 -> 12 (L)   ...   1 9 -> 19 (S)
+11..19 are all valid letters  -> 9 + 9 = 18
+
+dp[i] = dp[i-1] * 9 (single '*')
+      + pair rules for two-character blocks""")
+    ),
+
+    "palindromic-substrings-count": _canvas(
+        _ascii(""""abc"  ->  a, b, c                    = 3
+"aaa"  ->  a,a,a, aa,aa, aaa           = 6
+
+expand around every centre (2n-1 centres, odd and even)""")
+    ),
+
+    "prefix-tree-wildcard": _canvas(
+        _ascii("""words: bad, dad, mad
+search("pad")  -> False
+search(".ad")  -> True   (any letter + ad)
+search("b..")  -> True
+
+'.' branches into every child at that depth""")
+    ),
+
+    "prison-cells-after-n-days": _canvas(
+        _ascii("""8 cells, ends are always 0
+a cell becomes 1 if both neighbours were equal
+
+state repeats (at most 2^6 = 64 patterns)
+detect the cycle and skip whole periods""")
+    ),
+
+    "remove-element-inplace": _canvas(
+        _cells([3, 2, 2, 3], hot=(0, 3))
+        + _note("val = 3  ->  keep [2, 2], return length 2")
+        + _note("write pointer keeps non-matching values at the front.")
+    ),
+
+    "restricted-paths-first-last": _canvas(
+        _ascii("""n = 5, edges 1-2(3) 1-3(3) 2-3(1) 1-4(2) 5-2(2) 3-5(1) 5-4(10)
+
+dist to 5:  1:5  2:2  3:1  4:10  5:0
+
+paths from 1 where distance strictly decreases:
+1(5) -> 2(2) -> 3(1) -> 5(0)
+1(5) -> 3(1) -> 5(0)
+1(5) -> 2(2) -> 5(0)
+
+3 restricted paths""")
+    ),
+
+    "shortest-through-waypoint": _canvas(
+        _ascii("""n = 4, edges 0->2 (10), 2->1 (1), 1->3 (1)
+src 0, via 2, dst 3
+
+0 -> 2      = 10
+2 -> 1 -> 3 = 2
+
+total 12
+
+run Dijkstra twice: src->via and via->dst""")
+    ),
+
+    "smallest-missing-positive": _canvas(
+        _cells([3, 4, -1, 1])
+        + _note("positive values present: 1, 3, 4  ->  the smallest missing positive is 2")
+        + _note("place each value x at index x-1, then scan for the first index that does not match.")
+    ),
+
+    "sorted-array-probe": _canvas(
+        _ascii("""timeline [1, 3, 5, 7, 9, 11]      target 7
+
+lo=0 hi=5 mid=2 (5) -> go right
+lo=3 hi=5 mid=4 (9) -> go left
+lo=3 hi=4 mid=3 (7) -> found at index 3
+
+binary search halves the range each step""")
+    ),
+
+    "subarray-sum-divisible-k": _canvas(
+        _ascii("""nums = [4, 5, 0, -2, -3, 1]     k = 5
+
+prefix sums: 4 9 9 7 4 5
+remainders:  4 4 4 2 4 0
+
+pairs with the same remainder -> divisible subarray
+7 such pairs""")
+    ),
+
+    "top-k-words": _canvas(
+        _ascii("""words ["i","love","leetcode","i","love","coding"], k = 2
+
+counts: i:2  love:2  leetcode:1  coding:1
+
+sort by count desc, then alphabetically:
+["i", "love"]
+
+heap or bucket by frequency""")
+    ),
+
+    "two-sum-closest": _canvas(
+        _ascii("""nums = [1, 3, 4, 7, 10]     target 15
+
+1+10=11  3+10=13  4+10=14  7+10=17
+
+closest sum to 15 is 14 (4 + 10)
+
+sort, then two pointers and track the best difference""")
+    ),
+
+    "word-path-search": _canvas(
+        _ascii("""A B C E
+S F C S
+A D E E
+
+"SEE" -> S(1,3) E(2,2) E(2,3)   adjacent cells only
+
+DFS from every cell, no reuse of a cell in the same path""")
+    ),
+
+    "stack-using-queues": _canvas(
+        _ascii("""push 1, 2      queue [1, 2]
+
+pop -> must return 2 (LIFO)
+rotate: pop 1 and push it back, then pop 2
+
+or keep one queue and reverse on push -> O(n) push, O(1) pop""")
+    ),
+
+    # ------------------------------------------------------------- ML batch
+    "cnn-max-pooling": _canvas(
+        _ascii("""input 4x4, kernel 2, stride 2
+
+1 3 2 4        max of each 2x2 block
+5 6 7 8   ->   6  8
+9 1 2 3       9  4
+4 5 6 7
+
+out[r][c] = max over the kernel window""")
+    ),
+
+    "edge-detection-convolution": _canvas(
+        _ascii("""kernel (horizontal edges)
+ 1  1  1
+ 0  0  0
+-1 -1 -1
+
+out[r][c] = sum of input * kernel over the 3x3 window
+(no padding -> output is (H-2) x (W-2))""")
+    ),
+
+    "transformer-attention-matrix": _canvas(
+        _ascii("""Q, K, V each n x d
+
+scores = Q @ K^T / sqrt(d)
+weights = softmax(scores, axis=-1)
+out     = weights @ V
+
+each row of weights sums to 1""")
+    ),
+
+    "transformer-multi-head-attention": _canvas(
+        _ascii("""H heads, each with its own Q, K, V slice of size d/H
+
+head_i = softmax(Q_i K_i^T / sqrt(d/H)) V_i
+
+concat all heads -> W_o projection
+
+each head can attend to a different relationship""")
+    ),
+
+    "mlp-forward-pass": _canvas(
+        _ascii("""layer 1:  h = relu(X @ W1 + b1)
+layer 2:  y = h @ W2 + b2
+
+X (n x d) -> W1 (d x h) -> relu -> W2 (h x o) -> y (n x o)
+
+shapes must line up: (n x d)(d x h) = (n x h)""")
+    ),
+
+    "svm-hyperplane": _canvas(
+        _ascii("""decision: W^T x + b
+
+score > 0  -> class 1
+score < 0  -> class 0
+
+the margin is 2 / ||W||
+
+return the raw score, or the sign for the label""")
+    ),
+
+    "svm-hyperplane-classifier": _canvas(
+        _ascii("""x = [2, 3]   W = [1, -1]   b = 0.5
+
+W^T x + b = 2 - 3 + 0.5 = -0.5  ->  class 0
+
+sign decides the class; |score| is the distance from the boundary""")
+    ),
+
+    "predict-house-price": _canvas(
+        _ascii("""data (size_sqft, price):
+1000 -> 200k
+1500 -> 275k
+2000 -> 350k
+
+fit price = m * size + c  (least squares)
+predict for 1800 -> m*1800 + c
+
+slope m = cov(x, y) / var(x)""")
+    ),
+
+    "customer-segmentation": _canvas(
+        _ascii("""2D points, k = 2, one iteration
+
+1. assign each point to the nearest centroid
+2. move each centroid to the mean of its points
+
+repeat until the assignment stops changing""")
+    ),
+
+    "customer-segmentation-kmeans": _canvas(
+        _ascii("""points (1,1) (2,1) (8,8) (9,8)
+centroids (1,1) and (9,8)
+
+assignment: the two left points -> c1, the two right -> c2
+new c1 = (1.5, 1)      new c2 = (8.5, 8)""")
+    ),
+
+    "image-compression-pca": _canvas(
+        _ascii("""X (n_samples x d_features), centred
+
+cov = X^T X / (n-1)
+take the top k eigenvectors
+Z = X @ V_k        (n x k)   compressed
+
+reconstruction: Z @ V_k^T""")
+    ),
+
+    "embedding-similarity-tsne": _canvas(
+        _ascii("""pairs (i, j)
+
+p_j|i = exp(-||xi - xj||^2 / 2 sigma_i^2) / sum_k exp(...)
+
+the unnormalised similarity is just the numerator
+
+symmetric: p_ij = (p_j|i + p_i|j) / 2n""")
+    ),
+
+    "sms-spam-bayes": _canvas(
+        _ascii("""P(spam | words) ~ P(spam) * prod P(word | spam)
+
+log space to avoid underflow:
+score = log P(spam) + sum log P(word | spam)
+
+compare with the ham score -> pick the larger""")
+    ),
+
+    "spam-classifier-logistic": _canvas(
+        _ascii("""z = W^T x + b
+p = 1 / (1 + exp(-z))
+
+p >= 0.5 -> spam (1), else ham (0)
+
+sigmoid squashes any score into [0, 1]""")
+    ),
+
+    "credit-risk-random-forest": _canvas(
+        _ascii("""3 trees vote on the class
+
+tree 1 -> 0
+tree 2 -> 1
+tree 3 -> 1
+
+majority -> 1
+
+ties: fall back to the average of the leaf probabilities""")
+    ),
+
+    "customer-churn-gradient-boosting": _canvas(
+        _ascii("""start with the base prediction (mean churn)
+
+round 1: fit a tree to the residuals, add lr * tree
+round 2: fit to the new residuals, add again
+
+final = base + lr * sum(trees)
+
+each tree fixes the previous ones' mistakes""")
+    ),
+
+    "loan-approval-decision-tree": _canvas(
+        _ascii("""income > 50k ?
+  yes -> credit > 700 ?  yes -> approve
+                         no  -> reject
+  no  -> reject
+
+walk the tree from the root, branch on each feature test""")
+    ),
+
+    "optimal-job-allocation": _canvas(
+        _ascii("""cost matrix (worker x job)
+9 2 7
+6 4 3
+5 8 1
+
+assignment: w0->j1 (2), w1->j2 (3), w2->j0 (5)  = 10
+
+Hungarian algorithm, or DP over bitmasks for small n""")
+    ),
+
 }
 
 
