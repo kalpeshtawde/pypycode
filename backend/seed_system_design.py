@@ -82,6 +82,36 @@ CATEGORIES = [
         "sort_order": 2,
     },
     {
+        "slug": "case-infrastructure",
+        "title": "Case Study: Distributed Infrastructure",
+        "description": "Concurrency, caching, throttling and database scaling under real traffic.",
+        "sort_order": 4,
+    },
+    {
+        "slug": "case-realtime",
+        "title": "Case Study: Real-Time & Social",
+        "description": "WebSockets, pub/sub, fan-out strategies and sudden traffic spikes.",
+        "sort_order": 5,
+    },
+    {
+        "slug": "case-storage",
+        "title": "Case Study: Storage, Media & Geospatial",
+        "description": "Blob storage, streaming delivery, consistency and spatial indexing.",
+        "sort_order": 6,
+    },
+    {
+        "slug": "case-transactions",
+        "title": "Case Study: Transactions & Search",
+        "description": "ACID, idempotency, distributed locks and indexing under contention.",
+        "sort_order": 7,
+    },
+    {
+        "slug": "case-genai",
+        "title": "Case Study: GenAI & Agents",
+        "description": "Offline vs online pipelines, durable execution, safety and cost control.",
+        "sort_order": 8,
+    },
+    {
         "slug": "reliability-and-coordination",
         "title": "Reliability & Coordination",
         "description": "Keeping systems correct under load and failure: rate limiting, circuit breaking, idempotency and distributed transactions.",
@@ -459,6 +489,465 @@ choreography:  order.created -> stock.reserved -> payment.ok
     },
 ]
 
+CASE_CATEGORIES = [
+    {
+        "slug": "case-infrastructure",
+        "title": "Case Study: Distributed Infrastructure",
+        "description": "Concurrency, caching, throttling and database scaling under real traffic.",
+        "sort_order": 4,
+    },
+    {
+        "slug": "case-realtime",
+        "title": "Case Study: Real-Time & Social",
+        "description": "WebSockets, pub/sub, fan-out strategies and sudden traffic spikes.",
+        "sort_order": 5,
+    },
+    {
+        "slug": "case-storage",
+        "title": "Case Study: Storage, Media & Geospatial",
+        "description": "Blob storage, streaming delivery, consistency and spatial indexing.",
+        "sort_order": 6,
+    },
+    {
+        "slug": "case-transactions",
+        "title": "Case Study: Transactions & Search",
+        "description": "ACID, idempotency, distributed locks and indexing under contention.",
+        "sort_order": 7,
+    },
+    {
+        "slug": "case-genai",
+        "title": "Case Study: GenAI & Agents",
+        "description": "Offline vs online pipelines, durable execution, safety and cost control.",
+        "sort_order": 8,
+    },
+]
+
+CASE_STUDIES = [
+    {
+        "category": "case-infrastructure",
+        "slug": "distributed-rate-limiter",
+        "name": "Distributed Rate Limiter",
+        "tagline": "Enforce API quotas across data centres without a global lock on every request.",
+        "summary": "Token buckets per key, evaluated in the gateway, backed by Redis and degraded to local buckets when Redis is unavailable.",
+        "sections": [
+            ("Requirements", "Limit per user, API key and IP. Overhead under 5 ms at p99. Must survive the loss of a region. Return **429** with `Retry-After`. Support both a per-tenant limit and a global ceiling.", "default"),
+            ("Architecture", "Each gateway evaluates a **token bucket** in Redis with a Lua script so the read-modify-write is atomic. A small in-process allowance (say 5% of the quota) absorbs bursts without a network hop. Regional buckets enforce the local share; a coordinator hands out regional quotas for the global ceiling.", "default"),
+            ("Race conditions", "Two options: a single Lua script (`INCR` + `EXPIRE`, or refill-and-consume for token buckets), or optimistic versioning with a retry. Avoid read-then-write in application code. Sliding windows are cheaper with a two-bucket approximation than with a sorted set per user.", "default"),
+            ("Follow-up questions", "**Traffic goes up 10×?** Shard Redis by key prefix, add gateways, and keep the local allowance so most requests never touch Redis.\n\n**Global limit?** Two levels: regional buckets sized by a coordinator, plus a slow global counter for the true ceiling — accept a small overshoot rather than a global lock.\n\n**Redis is down?** Fail **open** with local buckets and alert. Failing closed turns a cache outage into a total outage.", "default"),
+        ],
+        "mermaid": [
+            ("Request path", "Local allowance first, Redis only when needed.",
+             """flowchart LR
+    C[Client] --> G[Gateway]
+    G --> L{Local bucket}
+    L -->|tokens left| S[Service]
+    L -->|exhausted| R[(Redis Lua<br/>atomic refill)]
+    R -->|allowed| S
+    R -->|denied| X[429 + Retry-After]"""),
+        ],
+        "attributes": [("Algorithm", "Token bucket"), ("Store", "Redis + Lua"), ("Failure mode", "Fail open"), ("Key", "user / api-key / ip")],
+    },
+    {
+        "category": "case-infrastructure",
+        "slug": "url-shortener",
+        "name": "URL Shortener",
+        "tagline": "Turn long URLs into short codes at a 100:1 read-to-write ratio.",
+        "summary": "Range-allocated IDs encoded in base62, a redirect path served almost entirely from cache and CDN.",
+        "sections": [
+            ("Requirements", "Create a short link and redirect in under 100 ms. Custom aliases. Expiry. Click analytics. Codes must be unique without a global lock; 7 base62 characters give ~3.5 trillion keys.", "default"),
+            ("Architecture", "The write path asks an **ID allocator** for a block of ids (1M at a time), encodes them in base62, and inserts. The read path is a cache hit most of the time: CDN or edge cache → Redis → database. Analytics are emitted to a queue, never written on the redirect path.", "default"),
+            ("ID generation", "Three viable choices: a range allocator (simple, no collisions), Snowflake-style timestamps (sortable but leaks volume), or hash-and-retry (collision handling on write). Never use `hash(url)` alone — the same URL would collide across tenants.", "default"),
+            ("Follow-up questions", "**Reads spike?** The mapping is immutable, so cache aggressively with a long TTL and serve from the edge; the database becomes a cold path.\n\n**Global users?** Geo-route to a regional cache; writes can stay in one region because links are immutable once created.\n\n**Analytics at scale?** Buffer clicks in the queue, aggregate in batches, and accept a few minutes of lag.", "default"),
+        ],
+        "mermaid": [
+            ("Write and read paths", "Writes are rare and serialised through the allocator; reads are cache-first.",
+             """flowchart LR
+    W[Create] --> A[ID allocator<br/>block of ids]
+    A --> E[base62 encode]
+    E --> DB[(Links DB)]
+    U[Redirect] --> CDN[Edge cache]
+    CDN -->|miss| RD[(Redis)]
+    RD -->|miss| DB
+    U -.->|click event| Q[[Analytics queue]]"""),
+        ],
+        "attributes": [("Encoding", "base62, 7 chars"), ("Read:write", "~100:1"), ("ID source", "Range allocator"), ("Caching", "Immutable, long TTL")],
+    },
+    {
+        "category": "case-infrastructure",
+        "slug": "distributed-cache",
+        "name": "Distributed Cache",
+        "tagline": "A shared in-memory tier with consistent hashing, replication and sane invalidation.",
+        "summary": "Sharded key space on a hash ring, primary/replica per shard, LRU plus TTL, and pub/sub invalidation.",
+        "sections": [
+            ("Requirements", "Sub-millisecond reads, 99.99% availability, bounded memory with an eviction policy, replication for failover, and a way to invalidate entries when the source of truth changes.", "default"),
+            ("Architecture", "Clients hash keys onto a **consistent-hash ring**; each shard has a primary and one replica. Reads go to the primary (or replica for read-heavy keys). Eviction combines **LRU/LFU with TTL**. Writes to the database publish an invalidation event so every node drops the key.", "default"),
+            ("Failure behaviour", "Losing a node moves only that node's keys (about 1/N) thanks to the ring. A cache-wide outage pushes full read load onto the database — size for it, or shed load and serve stale data from a local tier. Replication is asynchronous, so a failover can lose the last few writes; that is acceptable for a cache, not for a store.", "default"),
+            ("Follow-up questions", "**A single key is hot?** Replicate that key across nodes and add a small client-side cache with a short TTL.\n\n**Cache stampede on expiry?** Request coalescing or a short lock so only one caller recomputes.\n\n**Consistency?** Version the value and reject writes older than what is cached, or use write-through for the critical keys only.", "default"),
+        ],
+        "mermaid": [
+            ("Hash ring with replicas", "Each key lands on one shard; each shard keeps a replica.",
+             """flowchart LR
+    C[Clients] --> H{Consistent hash ring}
+    H --> S1[(Shard 1<br/>primary)]
+    H --> S2[(Shard 2<br/>primary)]
+    H --> S3[(Shard 3<br/>primary)]
+    S1 -.-> R1[(Replica)]
+    S2 -.-> R2[(Replica)]
+    S3 -.-> R3[(Replica)]
+    DB[(Database)] -.->|invalidate| H"""),
+        ],
+        "attributes": [("Placement", "Consistent hashing"), ("Eviction", "LRU / LFU + TTL"), ("Replication", "Async, 1 replica"), ("Invalidation", "Pub/sub")],
+    },
+    {
+        "category": "case-infrastructure",
+        "slug": "distributed-job-scheduler",
+        "name": "Distributed Job Scheduler",
+        "tagline": "Run millions of delayed and recurring jobs without losing or duplicating work.",
+        "summary": "Time-bucketed queues, leased workers with heartbeats, and idempotent handlers so retries are safe.",
+        "sections": [
+            ("Requirements", "Schedule one-off jobs (run at T) and recurring jobs (cron). At-least-once delivery, no lost jobs, bounded duplicate execution, and visibility into failures.", "default"),
+            ("Architecture", "A **scheduler** (single active instance, elected) scans a time index and pushes due jobs into per-priority queues. Workers **lease** a job with a visibility timeout, run it, and acknowledge. A heartbeat renews the lease; a crashed worker's lease expires and the job is redelivered. Recurring jobs are materialised as the next occurrence after each success.", "default"),
+            ("Exactly-once is a lie", "You get at-least-once plus idempotent handlers. Give every job a stable idempotency key (job id + attempt-independent payload hash) and make the side effect conditional on it. For non-idempotent actions, store an execution marker before the effect and check it on retry.", "default"),
+            ("Follow-up questions", "**Millions of jobs?** Shard by time bucket and by tenant; use a sorted set or a partitioned log rather than polling one table.\n\n**Worker crash mid-job?** Lease expiry plus redelivery — this is why handlers must be idempotent.\n\n**Scheduler failover?** Leader election with a lease; the standby takes over and re-scans a small look-back window.", "default"),
+        ],
+        "mermaid": [
+            ("Scheduling and execution", "The lease is what makes crashes recoverable.",
+             """flowchart LR
+    S[Scheduler<br/>leader] -->|due jobs| Q[[Priority queues]]
+    Q --> W1[Worker 1]
+    Q --> W2[Worker 2]
+    W1 -->|lease + heartbeat| L[(Lease store)]
+    W1 -->|ack| S
+    W2 -->|crash| L
+    L -->|lease expired| Q"""),
+        ],
+        "attributes": [("Delivery", "At-least-once"), ("Safety", "Idempotent handlers"), ("Recovery", "Lease + heartbeat"), ("Scheduler", "Leader elected")],
+    },
+    {
+        "category": "case-realtime",
+        "slug": "chat-application",
+        "name": "Chat Application",
+        "tagline": "Persistent connections, ordered per-conversation messages and offline catch-up.",
+        "summary": "WebSocket gateways with a session registry, per-conversation logs, and push notifications for offline devices.",
+        "sections": [
+            ("Requirements", "1:1 and group chat, ordering within a conversation, presence, read receipts, offline delivery, and message history. Group sizes range from 2 to thousands.", "default"),
+            ("Architecture", "Clients hold a **WebSocket** to a gateway. A session registry (Redis) maps user → gateway so any node can route to a connected user. Messages are appended to a per-conversation log with a monotonic sequence; fan-out to group members is done by the delivery service, not the sender. Offline users get a push and a backlog fetch on reconnect.", "default"),
+            ("Ordering and receipts", "Order by the per-conversation sequence, never by wall-clock time. Deliveries and reads are separate events written back to the log, so receipts are eventually consistent and can be batched. Presence is a heartbeat with a TTL, not a database row.", "default"),
+            ("Follow-up questions", "**10× connections?** Shard gateways and the session registry; keep connections stateless apart from the socket.\n\n**Global users?** Regional clusters with a cross-region relay for messages between regions.\n\n**Presence storms?** Debounce and batch presence updates; treat it as a best-effort signal, not a guarantee.", "default"),
+        ],
+        "mermaid": [
+            ("Message path", "The registry is what lets any gateway deliver to any user.",
+             """sequenceDiagram
+    participant A as Alice (WS)
+    participant G1 as Gateway 1
+    participant R as Session registry
+    participant L as Conversation log
+    participant G2 as Gateway 2
+    participant B as Bob (WS)
+    A->>G1: send message
+    G1->>L: append (seq = 42)
+    G1->>R: where is Bob?
+    R-->>G1: gateway 2
+    G1->>G2: deliver seq 42
+    G2-->>B: message"""),
+        ],
+        "attributes": [("Transport", "WebSockets"), ("Ordering", "Per-conversation seq"), ("Registry", "Redis user→gateway"), ("Offline", "Push + backlog")],
+    },
+    {
+        "category": "case-realtime",
+        "slug": "social-media-news-feed",
+        "name": "Social Media News Feed",
+        "tagline": "Precompute timelines for normal users, merge at read time for celebrities.",
+        "summary": "Hybrid fan-out: write-time fan-out for the many, read-time merge for the few accounts with millions of followers.",
+        "sections": [
+            ("Requirements", "Feed of posts from accounts you follow, ordered by recency or rank, low latency, and no write amplification explosion when a celebrity posts.", "default"),
+            ("Architecture", "**Fan-out on write** for ordinary accounts: a post is pushed into followers' timeline caches. **Fan-out on read** for celebrities: their posts are stored once and merged into the reader's feed at request time. Most systems run both and mark accounts as celebrity above a follower threshold.", "default"),
+            ("Storage and ranking", "Keep the top N entries per timeline in Redis, page deeper history from a wide-column store. Ranking runs at read time over the candidate set; precomputed feeds store ids, not full posts, so a post edit does not require rewriting every timeline.", "default"),
+            ("Follow-up questions", "**A celebrity posts?** Read-time merge, so the write cost stays O(1) instead of O(followers).\n\n**Traffic spikes?** Serve the cached feed from the edge; degrade ranking to recency under load.\n\n**Deletes and edits?** Store ids and filter at read; tombstones for deleted posts, resolved in the merge step.", "default"),
+        ],
+        "mermaid": [
+            ("Hybrid fan-out", "The threshold decides write amplification versus read cost.",
+             """flowchart LR
+    P[New post] --> T{Author followers}
+    T -->|< threshold| F[Fan-out to follower timelines]
+    T -->|celebrity| S[(Single post row)]
+    F --> C[(Timeline cache)]
+    U[Reader] --> C
+    U --> M[Merge celebrity posts]
+    S --> M
+    M --> R[Ranked feed]"""),
+        ],
+        "attributes": [("Strategy", "Hybrid fan-out"), ("Cache", "Top N per timeline"), ("Ranking", "Read-time"), ("Celebrities", "Read-time merge")],
+    },
+    {
+        "category": "case-realtime",
+        "slug": "scalable-notification-system",
+        "name": "Scalable Notification System",
+        "tagline": "Multi-channel delivery with priorities, deduplication and retries that do not spam users.",
+        "summary": "Per-channel priority queues, a dedupe window, provider failover and a dead-letter queue for poison messages.",
+        "sections": [
+            ("Requirements", "Push, SMS, email and in-app. Priority (OTP before marketing). Respect user preferences and quiet hours. Deduplicate within a window. Retry transient failures; never retry a hard bounce forever.", "default"),
+            ("Architecture", "An API validates the request, checks preferences and a **dedupe key** (user + template + window), then enqueues per channel and priority. Workers call providers with timeouts; failures go to a retry queue with backoff, then to a **dead-letter queue**. Delivery receipts update status.", "default"),
+            ("Deduplication and retries", "The dedupe key lives in Redis with a TTL equal to the window; the insert must be atomic (`SET NX`). Retries are classified: 4xx from a provider is usually permanent, 5xx and timeouts are transient. Cap attempts and alert on DLQ growth rather than retrying silently.", "default"),
+            ("Follow-up questions", "**A marketing blast?** Separate low-priority queues so OTPs never queue behind it.\n\n**Provider outage?** Failover to a secondary provider per channel; keep templates provider-agnostic.\n\n**Exactly-once?** You get at-least-once delivery with dedupe at the edge; the user-visible guarantee is 'no duplicate within the window'.", "default"),
+        ],
+        "mermaid": [
+            ("Priority queues per channel", "Isolation is what protects critical messages.",
+             """flowchart LR
+    A[Notification API] --> D{Dedupe + prefs}
+    D -->|critical| Q1[[Push - high]]
+    D -->|normal| Q2[[Email - normal]]
+    D -->|bulk| Q3[[SMS - low]]
+    Q1 --> W[Workers]
+    Q2 --> W
+    Q3 --> W
+    W -->|transient fail| RT[Retry with backoff]
+    RT -->|exhausted| DLQ[[Dead-letter]]"""),
+        ],
+        "attributes": [("Channels", "Push, SMS, email, in-app"), ("Isolation", "Per-channel queues"), ("Dedupe", "Redis SET NX + TTL"), ("Failures", "Backoff then DLQ")],
+    },
+    {
+        "category": "case-storage",
+        "slug": "cloud-file-storage",
+        "name": "Cloud File Storage",
+        "tagline": "Chunked, deduplicated storage with metadata in a database and bytes in object storage.",
+        "summary": "Content-addressed chunks for dedupe, a metadata service for the tree, and delta sync for devices.",
+        "sections": [
+            ("Requirements", "Upload and download large files, sync across devices, version history, sharing, and conflict resolution when two devices edit offline.", "default"),
+            ("Architecture", "Split files into **chunks** (4–8 MB), hash each chunk, and store it in a block store keyed by hash — identical chunks are stored once. A metadata service keeps the file tree, versions and chunk lists. Clients sync by comparing chunk hashes, uploading only missing ones.", "default"),
+            ("Conflicts and deletes", "Two writers can produce two versions; keep both as versions and surface a conflict rather than silently overwriting. Deletes are tombstones so other devices learn about them. Garbage collection removes unreferenced chunks after a grace period.", "default"),
+            ("Follow-up questions", "**Metadata becomes the bottleneck?** Shard by user or workspace; the block store already scales independently.\n\n**Large files?** Multipart, parallel chunks, resumable uploads.\n\n**Dedupe is a privacy risk?** Hash with a per-tenant salt so one tenant cannot detect another's content.", "default"),
+        ],
+        "mermaid": [
+            ("Metadata vs bytes", "The two stores scale for different reasons.",
+             """flowchart LR
+    C[Client] -->|chunk hashes| M[(Metadata DB)]
+    C -->|missing chunks| B[(Block store<br/>content addressed)]
+    M --> T[File tree + versions]
+    B --> S[Chunks by hash]
+    C2[Second device] -->|compare hashes| M
+    C2 -->|download deltas| B"""),
+        ],
+        "attributes": [("Chunking", "4-8 MB, hashed"), ("Dedupe", "Content addressed"), ("Conflicts", "Keep versions"), ("Deletes", "Tombstones + GC")],
+    },
+    {
+        "category": "case-storage",
+        "slug": "video-streaming-platform",
+        "name": "Video Streaming Platform",
+        "tagline": "Upload, transcode into adaptive bitrate renditions, and stream through a CDN tier.",
+        "summary": "A transcoding DAG per upload, HLS/DASH manifests per title, multi-tier CDN caching and batched view counting.",
+        "sections": [
+            ("Requirements", "Upload and process video, play on any device and bandwidth, start fast, and count views without melting the database. Live is a separate mode.", "default"),
+            ("Architecture", "Upload lands in object storage and triggers a **transcoding DAG**: split into segments, encode each resolution/bitrate in parallel, package into HLS/DASH with a manifest. Outputs are written back to storage and published to the CDN. Playback fetches the manifest, then segments from the nearest edge.", "default"),
+            ("Adaptive bitrate and CDN", "The player switches renditions based on measured throughput. The CDN is tiered: edge → regional → origin, so a viral title is pulled from origin once per region. Pre-warm popular titles before a release.", "default"),
+            ("Follow-up questions", "**A video goes viral?** Edge caching plus pre-warming; origin sees a tiny fraction of requests.\n\n**Transcoding cost?** Per-title encoding (simple videos get cheaper ladders) and spot capacity for batch work.\n\n**View counts?** Emit playback events to a queue, aggregate in windows, and treat the number as eventually consistent.", "default"),
+        ],
+        "mermaid": [
+            ("Transcoding pipeline", "Each rendition is an independent branch of the DAG.",
+             """flowchart LR
+    U[Upload] --> O[(Object storage)]
+    O --> Q[[Transcode queue]]
+    Q --> P1[Segment + 360p]
+    Q --> P2[Segment + 720p]
+    Q --> P3[Segment + 1080p]
+    P1 --> PKG[Package HLS/DASH]
+    P2 --> PKG
+    P3 --> PKG
+    PKG --> CDN[CDN tiers]
+    CDN --> V[Player]"""),
+        ],
+        "attributes": [("Pipeline", "Transcoding DAG"), ("Streaming", "HLS / DASH"), ("Caching", "Edge → regional → origin"), ("Views", "Async, batched")],
+    },
+    {
+        "category": "case-storage",
+        "slug": "ride-sharing-service",
+        "name": "Ride-Sharing Service",
+        "tagline": "Match riders and drivers from a live geospatial index, and make the accept step atomic.",
+        "summary": "In-memory spatial cells (H3/geohash) for nearby drivers, a matching loop that expands its radius, and a conditional update so only one driver wins a trip.",
+        "sections": [
+            ("Requirements", "Drivers report location every 1–2 seconds. Match within seconds, expanding the radius. Never assign one driver to two riders. Handle driver and rider cancellations.", "default"),
+            ("Architecture", "A **location service** keeps driver positions in memory in spatial cells (H3 or geohash) with a short TTL. The matching service queries neighbouring cells, ranks candidates (ETA, rating), and offers the trip. The accept is a **conditional update** on the driver row (`status = available`), so the first writer wins.", "default"),
+            ("Concurrency and correctness", "Do not hold a lock while calling the driver's phone. Offer with a timeout, then release. The trip state machine (`requested → offered → accepted → started → completed`) makes retries safe. Location writes are fire-and-forget; losing one update costs a slightly stale ETA, not correctness.", "default"),
+            ("Follow-up questions", "**City-scale traffic?** Partition by city; a trip never crosses a partition.\n\n**Surge?** Pricing reads a demand heatmap built from the same location stream.\n\n**Global?** Independent regional deployments; cross-region trips are out of scope by design.", "default"),
+        ],
+        "mermaid": [
+            ("Matching flow", "The conditional update is the concurrency guarantee.",
+             """sequenceDiagram
+    participant R as Rider
+    participant M as Matching
+    participant G as Geo index
+    participant D as Driver
+    R->>M: request trip
+    M->>G: nearby drivers (cell + neighbours)
+    G-->>M: candidates
+    M->>D: offer (timeout 15s)
+    D-->>M: accept
+    M->>M: conditional update status=on_trip
+    M-->>R: driver assigned"""),
+        ],
+        "attributes": [("Index", "H3 / geohash cells"), ("Location TTL", "1-2s updates"), ("Accept", "Conditional update"), ("Partition", "By city")],
+    },
+    {
+        "category": "case-transactions",
+        "slug": "payment-processing-system",
+        "name": "Payment Processing System",
+        "tagline": "Move money exactly once, with a ledger that can be reconciled against the provider.",
+        "summary": "Idempotency keys on every write, double-entry ledger entries, an outbox for provider calls, and a nightly reconciliation job.",
+        "sections": [
+            ("Requirements", "Never double-charge. Survive timeouts where the provider may or may not have succeeded. Keep an auditable ledger. Handle refunds and partial captures. Reconciliation must explain every cent.", "default"),
+            ("Architecture", "The API takes an **idempotency key** and writes a payment record with a unique constraint. The ledger uses **double-entry** rows (debit + credit) so balances are derived, never mutated. A provider call is dispatched from an outbox so a crash cannot lose it; the webhook and the polling job both converge on the same state machine.", "default"),
+            ("Timeouts and retries", "A timeout is an **unknown**, not a failure: retry with the same idempotency key and let the provider deduplicate. State transitions are monotonic (`authorized → captured → settled`); late or duplicate webhooks are ignored by comparing the state version. Reconciliation compares provider settlement files against ledger entries and flags mismatches.", "default"),
+            ("Follow-up questions", "**Provider is down?** Queue the call, retry with backoff, and surface a pending state instead of failing the user.\n\n**Scale?** Shard the ledger by account; keep the ledger append-only.\n\n**Fraud?** Async scoring hooks before capture, never on the critical path.", "default"),
+        ],
+        "mermaid": [
+            ("Exactly-once payment", "The idempotency key and the unique constraint do the work.",
+             """sequenceDiagram
+    participant C as Client
+    participant P as Payment API
+    participant L as Ledger
+    participant X as Provider
+    C->>P: POST /pay (key K1)
+    P->>L: insert payment K1 (unique)
+    P->>X: authorize (key K1)
+    X-->>P: timeout
+    P-->>C: pending
+    C->>P: retry (key K1)
+    P->>L: lookup K1
+    L-->>P: existing payment
+    P->>X: authorize (same key)
+    X-->>P: already authorized
+    P-->>C: same result"""),
+        ],
+        "attributes": [("Idempotency", "Client key + unique index"), ("Ledger", "Double-entry, append-only"), ("Provider calls", "Outbox + retries"), ("Reconciliation", "Nightly file compare")],
+    },
+    {
+        "category": "case-transactions",
+        "slug": "ticket-booking-system",
+        "name": "Ticket Booking System",
+        "tagline": "Sell the same seat once under a burst of simultaneous buyers.",
+        "summary": "A waiting room in front of the sale, short-lived seat leases, and a payment saga that releases the lease on failure.",
+        "sections": [
+            ("Requirements", "No double booking. Survive a 100k-user burst when tickets go on sale. Holds must expire so abandoned carts release seats. Payment can fail after the seat is held.", "default"),
+            ("Architecture", "A **virtual waiting room** issues tokens at a controlled rate so the booking service sees a manageable queue instead of a thundering herd. Seat selection takes a **lease** with a TTL (say 10 minutes) via a conditional insert. Payment runs as a saga: on failure the lease is released; on success the seat becomes sold.", "default"),
+            ("Locking strategy", "Pessimistic row locks serialise a hot seat but hold database connections; optimistic compare-and-set retries on conflict. For seat maps, a lease table with a unique constraint on `(event, seat)` and an expiry column gives both safety and automatic release.", "default"),
+            ("Follow-up questions", "**Traffic spikes at on-sale time?** Waiting room plus rate limiting; the database only sees admitted users.\n\n**User abandons the cart?** TTL reaper releases the lease and notifies the queue.\n\n**Payment succeeded but the seat was released?** Refund via the saga; keep the payment idempotent so the retry is safe.", "default"),
+        ],
+        "mermaid": [
+            ("Booking flow", "The lease is the concurrency control; the saga handles payment failure.",
+             """sequenceDiagram
+    participant U as User
+    participant W as Waiting room
+    participant B as Booking
+    participant S as Seat store
+    participant P as Payment
+    U->>W: join queue
+    W-->>U: admit (token)
+    U->>B: select seat
+    B->>S: lease seat (TTL 10m)
+    S-->>B: leased
+    B->>P: charge
+    alt payment ok
+        P-->>B: captured
+        B->>S: mark sold
+        B-->>U: confirmed
+    else payment failed
+        P-->>B: declined
+        B->>S: release lease
+        B-->>U: try again
+    end"""),
+        ],
+        "attributes": [("Admission", "Virtual waiting room"), ("Seat safety", "Lease with TTL"), ("Payment", "Saga + compensation"), ("Expiry", "Reaper job")],
+    },
+    {
+        "category": "case-genai",
+        "slug": "multi-tenant-rag-assistant",
+        "name": "Multi-Tenant RAG Assistant",
+        "tagline": "Ingest documents offline, answer questions online with ACL filtering and citations.",
+        "summary": "Two pipelines: ingestion (parse, chunk, embed, version) and serving (ACL filter, hybrid retrieval, rerank, grounded answer).",
+        "sections": [
+            ("Requirements", "Tenants must never see each other's documents. Answers must cite sources. Document updates and deletions must take effect promptly. Latency budget for the answer, not just retrieval.", "default"),
+            ("Offline ingestion", "Parse (PDF/HTML/DOCX) → **chunk** with overlap and metadata (tenant, doc id, version, page) → **embed** → index into both a vector store and a keyword index. Re-ingestion creates a new version; deletions write a **tombstone** and a compaction job removes the vectors.", "default"),
+            ("Online serving", "Authenticate, resolve the caller's **ACL**, filter candidates by tenant and permission *before* ranking, then run **hybrid retrieval** (vector + BM25), rerank the top N, and generate with the retrieved chunks as context. Citations map answer spans to chunk ids, so every claim is traceable.", "default"),
+            ("Follow-up questions", "**Corpus grows?** Incremental indexing and per-tenant namespaces; shard the vector index when it stops fitting one node.\n\n**Latency too high?** Cache frequent queries, use a smaller reranker, and stream the answer.\n\n**A document is deleted?** Tombstone immediately (filter at query time), compact vectors asynchronously.", "default"),
+        ],
+        "mermaid": [
+            ("Two pipelines", "Offline work never blocks a query; serving only reads the index.",
+             """flowchart LR
+    subgraph ingest [Offline]
+        D[Documents] --> P[Parse]
+        P --> C[Chunk + metadata]
+        C --> E[Embed]
+        E --> VI[(Vector index)]
+        C --> KI[(Keyword index)]
+    end
+    subgraph serve [Online]
+        Q[Question] --> A[ACL filter]
+        A --> H[Hybrid retrieve]
+        VI --> H
+        KI --> H
+        H --> RR[Rerank]
+        RR --> L[LLM + citations]
+    end"""),
+        ],
+        "attributes": [("Ingestion", "Offline, versioned"), ("Retrieval", "Hybrid vector + BM25"), ("Isolation", "Tenant + ACL filter"), ("Answers", "Cited to chunks")],
+    },
+    {
+        "category": "case-genai",
+        "slug": "enterprise-agentic-system",
+        "name": "Enterprise Tool-Using Agent",
+        "tagline": "Durable multi-step execution with least-privilege tools and a hard stop for irreversible actions.",
+        "summary": "An event-sourced workflow that replays after a crash, a typed tool gateway, idempotent write actions, loop detection and budgets.",
+        "sections": [
+            ("Requirements", "Plan and execute multi-step tasks across internal tools. Survive worker crashes without repeating side effects. Enforce least privilege per user. Detect loops. Cap tokens and cost. Require approval for irreversible actions.", "default"),
+            ("Durable execution", "Model each step as an **event** in a journal (`planned`, `tool_called`, `tool_result`, `approved`). A worker crash resumes by replaying the journal, not by re-planning. Each tool call carries an **idempotency key** derived from the step id, so a replay cannot double-charge or double-send.", "default"),
+            ("Safety and control", "The tool gateway validates a typed schema, checks the caller's scopes, and records the call. **Loop detection** hashes the (plan, observation) state and aborts on repeats. A budget counter decrements per step and halts the run. Irreversible actions block on human approval with a timeout.", "default"),
+            ("Follow-up questions", "**Worker dies mid-run?** Replay from the journal; already-completed steps are skipped via their idempotency keys.\n\n**Cost blows up?** Per-run budgets, smaller models for planning, and caching tool results.\n\n**A tool misbehaves?** The gateway is the single choke point — revoke the scope and replay with a different plan.", "default"),
+        ],
+        "mermaid": [
+            ("Durable step lifecycle", "Only committed steps are replayed; side effects are keyed.",
+             """stateDiagram-v2
+    [*] --> Planned
+    Planned --> AwaitingApproval: irreversible tool
+    AwaitingApproval --> Running: approved
+    Planned --> Running: safe tool
+    Running --> Committed: result journalled
+    Running --> Failed: error
+    Failed --> Running: retry (same key)
+    Committed --> Planned: next step
+    Committed --> [*]: done"""),
+        ],
+        "attributes": [("Execution", "Event-sourced journal"), ("Tools", "Typed gateway + scopes"), ("Writes", "Idempotency per step"), ("Guardrails", "Budgets, loop detection, HITL")],
+    },
+    {
+        "category": "case-genai",
+        "slug": "llm-eval-guardrails-harness",
+        "name": "LLM Evaluation & Guardrails Harness",
+        "tagline": "Route prompts by cost and latency, guard the input and output, and prove quality with calibrated evals.",
+        "summary": "A router that picks the cheapest adequate model, deterministic plus judge-based evals, input/output guardrails, and tracing for non-deterministic outputs.",
+        "sections": [
+            ("Requirements", "Control cost and latency per request class. Block unsafe input and output. Detect regressions before a prompt or model change ships. Explain why a specific answer was produced.", "default"),
+            ("Routing and guards", "The **router** classifies the request (task type, length, tenant tier) and picks a model tier; a cascade escalates to a larger model only when the cheap answer fails a check. **Guardrails** run on input (PII, injection) and output (schema, toxicity, grounding) before the response is returned.", "default"),
+            ("Evaluation", "Two tiers: **deterministic checks** (schema validity, citations exist, exact-match for structured tasks) and **calibrated LLM judges** scored against a golden set with agreement measured against humans. Offline batch evals gate every prompt change; online sampling catches drift. Traces store prompt, model, tokens, retrieval ids and the judge score.", "default"),
+            ("Follow-up questions", "**Judge is unreliable?** Measure agreement with human labels, keep a golden set, and prefer deterministic checks wherever possible.\n\n**Cost per request?** Cascade small → large, cache identical prompts, and route by tenant tier.\n\n**A bad prompt ships?** Shadow traffic and an eval gate in CI; roll back by prompt version.", "default"),
+        ],
+        "mermaid": [
+            ("Request pipeline", "Cheap path first; escalation only on failure.",
+             """flowchart LR
+    Q[Request] --> GI[Input guardrails]
+    GI --> R{Router}
+    R -->|simple| S[Small model]
+    R -->|complex| L[Large model]
+    S --> GO[Output guardrails]
+    L --> GO
+    GO -->|fails check| L
+    GO --> A[Answer + trace]
+    A -.->|sample| EV[Eval pipeline]
+    EV -.->|regression gate| R"""),
+        ],
+        "attributes": [("Routing", "Cascade small → large"), ("Guards", "Input + output"), ("Evals", "Deterministic + judges"), ("Observability", "Traces per request")],
+    },
+]
+
 # Mermaid definitions for components where a real graph reads better than
 # ASCII. Appended after the HTML diagrams so both can coexist.
 MERMAID_DIAGRAMS = {
@@ -629,7 +1118,7 @@ def seed() -> None:
 
         created = updated = 0
         per_category = {}
-        for spec in COMPONENTS:
+        for spec in COMPONENTS + CASE_STUDIES:
             category = categories[spec["category"]]
             per_category[category.slug] = per_category.get(category.slug, 0) + 1
 
@@ -661,10 +1150,11 @@ def seed() -> None:
             ]
             diagrams = [
                 SystemDesignDiagram(position=i, title=title, caption=caption, html=markup)
-                for i, (title, caption, markup) in enumerate(spec["diagrams"])
+                for i, (title, caption, markup) in enumerate(spec.get("diagrams", []))
             ]
             offset = len(diagrams)
-            for i, (title, caption, source) in enumerate(MERMAID_DIAGRAMS.get(spec["slug"], [])):
+            mermaid_specs = list(spec.get("mermaid", [])) + list(MERMAID_DIAGRAMS.get(spec["slug"], []))
+            for i, (title, caption, source) in enumerate(mermaid_specs):
                 diagrams.append(
                     SystemDesignDiagram(
                         position=offset + i,
