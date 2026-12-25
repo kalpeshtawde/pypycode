@@ -41,6 +41,8 @@ def _detail(component: SystemDesignComponent) -> dict:
                     "title": diagram.title,
                     "caption": diagram.caption,
                     "html": diagram.html,
+                    "format": diagram.format,
+                    "source": diagram.source,
                 }
                 for diagram in component.diagrams
             ],

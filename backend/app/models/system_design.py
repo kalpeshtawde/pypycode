@@ -118,6 +118,8 @@ class SystemDesignDiagram(db.Model):
     title = db.Column(db.String(200), nullable=False)
     caption = db.Column(db.Text, nullable=True)
     html = db.Column(db.Text, nullable=False)
+    format = db.Column(db.String(16), nullable=False, default="html")  # html | mermaid
+    source = db.Column(db.Text, nullable=True)  # mermaid definition when format = mermaid
     created_at = db.Column(db.DateTime, default=_now)
 
     component = db.relationship("SystemDesignComponent", back_populates="diagrams")

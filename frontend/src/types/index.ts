@@ -254,6 +254,8 @@ export interface SystemDesignDiagram {
   title: string;
   caption: string | null;
   html: string;
+  format: "html" | "mermaid";
+  source: string | null;
 }
 
 export interface SystemDesignDetail extends SystemDesignSummary {

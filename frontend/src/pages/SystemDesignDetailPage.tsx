@@ -5,6 +5,7 @@ import { api } from "../utils/api";
 import { useSEO } from "../hooks/useSEO";
 import { getSystemDesignComponentMetadata } from "../utils/seo";
 import type { SystemDesignDetail, SystemDesignSummary } from "../types";
+import MermaidDiagram from "../components/MermaidDiagram";
 
 function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
@@ -157,7 +158,14 @@ export default function SystemDesignDetailPage() {
                       </span>
                       <span className="text-[14px] font-semibold text-[var(--text-primary)]">{diagram.title}</span>
                     </figcaption>
-                    <div dangerouslySetInnerHTML={{ __html: diagram.html }} />
+                    {diagram.format === "mermaid" && diagram.source ? (
+                      <MermaidDiagram
+                        source={diagram.source}
+                        diagramId={`${entry.slug}-${diagram.position}`}
+                      />
+                    ) : (
+                      <div dangerouslySetInnerHTML={{ __html: diagram.html }} />
+                    )}
                     {diagram.caption && (
                       <p className="mt-2.5 text-[12.5px] text-[var(--text-muted)]">{diagram.caption}</p>
                     )}

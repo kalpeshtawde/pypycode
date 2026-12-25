@@ -459,6 +459,56 @@ choreography:  order.created -> stock.reserved -> payment.ok
     },
 ]
 
+# Mermaid definitions for components where a real graph reads better than
+# ASCII. Appended after the HTML diagrams so both can coexist.
+MERMAID_DIAGRAMS = {
+    "load-balancer": [
+        ("Request fan-out", "Traffic is spread across the pool; unhealthy targets drop out.",
+         """flowchart LR
+    C[Clients] --> LB[Load balancer<br/>L7 + TLS]
+    LB --> A1[App server 1<br/>healthy]
+    LB --> A2[App server 2<br/>healthy]
+    LB --> A3[App server 3<br/>draining]"""),
+    ],
+    "cache": [
+        ("Cache-aside read path", "A miss costs one database read plus one cache write.",
+         """flowchart LR
+    App[App] -->|read key| C{Cache}
+    C -->|hit| R[Return value]
+    C -->|miss| DB[(Database)]
+    DB -->|set key + TTL| C"""),
+    ],
+    "cdn": [
+        ("Edge hit vs origin fetch", "Most requests never reach your servers.",
+         """flowchart LR
+    U[User] --> E{Edge PoP}
+    E -->|cache hit| S[Serve from edge]
+    E -->|cache miss| O[Origin server]
+    O -->|store then serve| E"""),
+    ],
+    "message-queue": [
+        ("Producer, queue, consumer group", "Each message goes to exactly one consumer in the group.",
+         """flowchart LR
+    P[Producer] --> Q[[Queue<br/>partitioned]]
+    Q --> C1[Consumer 1]
+    Q --> C2[Consumer 2]
+    Q --> C3[Consumer N]"""),
+    ],
+    "saga": [
+        ("Order saga with compensation", "A declined payment releases the reserved stock.",
+         """sequenceDiagram
+    participant O as Orchestrator
+    participant S as Stock
+    participant P as Payment
+    O->>S: reserve items
+    S-->>O: reserved
+    O->>P: charge card
+    P-->>O: declined
+    O->>S: release items
+    S-->>O: released"""),
+    ],
+}
+
 
 def seed() -> None:
     app = create_app()
@@ -508,10 +558,23 @@ def seed() -> None:
                 SystemDesignSection(position=i, title=title, body=body, variant=variant)
                 for i, (title, body, variant) in enumerate(spec["sections"])
             ]
-            component.diagrams = [
+            diagrams = [
                 SystemDesignDiagram(position=i, title=title, caption=caption, html=markup)
                 for i, (title, caption, markup) in enumerate(spec["diagrams"])
             ]
+            offset = len(diagrams)
+            for i, (title, caption, source) in enumerate(MERMAID_DIAGRAMS.get(spec["slug"], [])):
+                diagrams.append(
+                    SystemDesignDiagram(
+                        position=offset + i,
+                        title=title,
+                        caption=caption,
+                        html="",
+                        format="mermaid",
+                        source=source,
+                    )
+                )
+            component.diagrams = diagrams
             component.attributes = [
                 SystemDesignAttribute(position=i, label=label, value=value)
                 for i, (label, value) in enumerate(spec["attributes"])
