@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { Link, useParams, useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
+import MermaidDiagram from "../components/MermaidDiagram";
 import { api } from "../utils/api";
 import { useAuthStore } from "../hooks/useAuth";
 import { useSEO } from "../hooks/useSEO";
@@ -937,12 +938,19 @@ export default function ProblemPage({ practice = false }: { practice?: boolean }
                 </div>
               )}
 
-              {problem.illustration && (
+              {(problem.illustration || problem.illustrationSource) && (
                 <div className="mb-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-4">
                   <div className="mb-3 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-400">
                     Visual
                   </div>
-                  <div dangerouslySetInnerHTML={{ __html: problem.illustration }} />
+                  {problem.illustrationFormat === "mermaid" && problem.illustrationSource ? (
+                    <MermaidDiagram
+                      source={problem.illustrationSource}
+                      diagramId={`problem-${problem.slug}`}
+                    />
+                  ) : (
+                    <div dangerouslySetInnerHTML={{ __html: problem.illustration ?? "" }} />
+                  )}
                 </div>
               )}
 

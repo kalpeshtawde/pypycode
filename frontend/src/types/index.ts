@@ -12,6 +12,8 @@ export interface Problem {
   difficulty: "easy" | "medium" | "hard";
   description: string;
   illustration?: string | null;
+  illustrationFormat?: "html" | "mermaid";
+  illustrationSource?: string | null;
   starterCode: string;
   examples: { input: string; output: string; explanation?: string }[];
   testCases?: TestCase[];

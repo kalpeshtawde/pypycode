@@ -507,6 +507,107 @@ MERMAID_DIAGRAMS = {
     O->>S: release items
     S-->>O: released"""),
     ],
+    "api-gateway": [
+        ("Single entry point", "Policy runs before any service sees the request.",
+         """flowchart LR
+    C[Clients<br/>web / mobile] --> G[API gateway<br/>auth · quota · route]
+    G --> S1[Orders]
+    G --> S2[Users]
+    G --> S3[Search]"""),
+    ],
+    "object-storage": [
+        ("Presigned upload", "The API authorises; the bucket receives the bytes.",
+         """flowchart LR
+    C[Client] -->|1 request URL| A[API]
+    A -->|2 presign| B[(Bucket)]
+    C -->|3 PUT object| B
+    C -->|4 report key| A"""),
+    ],
+    "relational-database": [
+        ("Writes to the leader, reads from replicas", "Replicas trail the leader, so reads can be stale.",
+         """flowchart LR
+    W[App writes] --> P[(Primary)]
+    P -->|replicate| R1[(Replica A)]
+    P -->|replicate| R2[(Replica B)]
+    RD[App reads] --> R1
+    RD --> R2"""),
+    ],
+    "key-value-store": [
+        ("Key decides the partition", "Quorum reads and writes keep replicas consistent.",
+         """flowchart LR
+    K[hash key] --> P1[(Partition 1)]
+    K --> P2[(Partition 2)]
+    K --> P3[(Partition 3)]
+    P2 --> RA[(Replica A)]
+    P2 --> RB[(Replica B)]
+    P2 --> RC[(Replica C)]"""),
+    ],
+    "sharding": [
+        ("Router picks a shard from the key", "Cross-shard queries are the price of scale.",
+         """flowchart LR
+    A[App] --> R{Router<br/>hash user_id}
+    R --> S1[(Shard 1<br/>0-33%)]
+    R --> S2[(Shard 2<br/>34-66%)]
+    R --> S3[(Shard 3<br/>67-100%)]"""),
+    ],
+    "replication": [
+        ("Leader and followers", "Failover promotes a follower; lag makes reads stale.",
+         """flowchart LR
+    A[App] -->|write| L[(Leader)]
+    L -->|sync| F1[(Follower 1)]
+    L -->|async| F2[(Follower 2)]
+    R[App reads] --> F1
+    R --> F2"""),
+    ],
+    "consistent-hashing": [
+        ("Keys land on the next node clockwise", "Only one node's keys move when the ring changes.",
+         """flowchart LR
+    A((Node A)) --> B((Node B))
+    B --> C((Node C))
+    C --> D((Node D))
+    D --> A
+    K[key k1] -.->|hashes to 40| B"""),
+    ],
+    "rate-limiter": [
+        ("Reject before doing work", "The counter lives in Redis so every gateway pod shares it.",
+         """sequenceDiagram
+    participant C as Client
+    participant G as Gateway
+    participant R as Redis
+    C->>G: request (user 42)
+    G->>R: INCR user:42 (atomic)
+    R-->>G: count = 11
+    alt over limit
+        G-->>C: 429 Retry-After: 1
+    else under limit
+        G->>G: forward to service
+        G-->>C: 200
+    end"""),
+    ],
+    "circuit-breaker": [
+        ("Closed, open, half-open", "Half-open lets a few probes through before trusting the dependency again.",
+         """stateDiagram-v2
+    [*] --> Closed
+    Closed --> Open: error rate over threshold
+    Open --> HalfOpen: cooldown expires
+    HalfOpen --> Closed: probe succeeds
+    HalfOpen --> Open: probe fails"""),
+    ],
+    "idempotency": [
+        ("Same key, one effect", "The retry replays the stored response instead of charging again.",
+         """sequenceDiagram
+    participant C as Client
+    participant S as Server
+    participant D as Key store
+    C->>S: POST /pay (key K1)
+    S->>D: insert K1 (locked)
+    D-->>S: ok
+    S-->>C: charged, result R
+    C->>S: retry POST /pay (key K1)
+    S->>D: lookup K1
+    D-->>S: done, R
+    S-->>C: same result R"""),
+    ],
 }
 
 

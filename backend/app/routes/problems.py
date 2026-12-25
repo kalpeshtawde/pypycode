@@ -195,6 +195,8 @@ def problem_to_dict(p: Problem, hide_tests=True):
         "tags": p.tags or [],
         "comparisonStrategy": p.comparison_strategy,
         "illustration": p.illustration,
+        "illustrationFormat": p.illustration_format,
+        "illustrationSource": p.illustration_source,
         "createdAt": p.created_at.isoformat() if p.created_at else None,
     }
     if not hide_tests and p.test_cases:

@@ -44,6 +44,8 @@ class Problem(db.Model):
     description = db.Column(db.Text, nullable=False)
     starter_code = db.Column(db.Text, nullable=False)
     illustration = db.Column(db.Text, nullable=True)  # HTML diagram explaining the task
+    illustration_format = db.Column(db.String(16), nullable=False, default="html")
+    illustration_source = db.Column(db.Text, nullable=True)  # mermaid definition
     examples = db.Column(db.JSON, nullable=False)     # shown to user
     tags = db.Column(db.ARRAY(db.String), default=list)
     comparison_strategy = db.Column(db.String(32), nullable=False, default="exact")

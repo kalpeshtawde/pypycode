@@ -2341,6 +2341,137 @@ Hungarian algorithm, or DP over bitmasks for small n""")
 
 }
 
+# Mermaid versions for problems whose shape is a graph, tree or chain.
+MERMAID_ILLUSTRATIONS = {
+    "lowest-common-ancestor": """flowchart TB
+    n3((3)) --> n5((5))
+    n3 --> n1((1))
+    n5 --> n6((6))
+    n5 --> n2((2))
+    n2 --> n7((7))
+    n2 --> n4((4))
+    n1 --> n0((0))
+    n1 --> n8((8))""",
+
+    "invert-binary-tree": """flowchart TB
+    a4((4)) --> a2((2))
+    a4 --> a7((7))
+    a2 --> a1((1))
+    a2 --> a3((3))
+    a7 --> a6((6))
+    a7 --> a9((9))""",
+
+    "depth-of-forest": """flowchart TB
+    d1((1)) --> d2((2))
+    d1 --> d3((3))
+    d2 --> d4((4))
+    d4 --> d6((6))
+    d3 --> d5((5))""",
+
+    "tree-level-snapshot": """flowchart TB
+    t3((3)) --> t9((9))
+    t3 --> t20((20))
+    t20 --> t15((15))
+    t20 --> t7((7))""",
+
+    "bst-validator": """flowchart TB
+    b5((5)) --> b1((1))
+    b5 --> b4((4))
+    b4 --> b3((3))
+    b4 --> b6((6))""",
+
+    "binary-tree-right-view": """flowchart TB
+    r1((1)) --> r2((2))
+    r1 --> r3((3))
+    r2 --> r5((5))
+    r3 --> r4((4))""",
+
+    "diameter-of-tree": """flowchart TB
+    p1((1)) --> p2((2))
+    p1 --> p3((3))
+    p2 --> p4((4))
+    p2 --> p5((5))
+    p4 --> p6((6))""",
+
+    "symmetric-tree": """flowchart TB
+    s1((1)) --> s2a((2))
+    s1 --> s2b((2))
+    s2a --> s3a((3))
+    s2a --> s4a((4))
+    s2b --> s4b((4))
+    s2b --> s3b((3))""",
+
+    "path-sum-tree": """flowchart TB
+    q5((5)) --> q4((4))
+    q5 --> q8((8))
+    q4 --> q11((11))
+    q11 --> q7((7))
+    q11 --> q2((2))
+    q8 --> q13((13))
+    q8 --> q4b((4))
+    q4b --> q1((1))""",
+
+    "network-delay-time": """flowchart LR
+    n2((2)) -->|1| n1((1))
+    n2 -->|1| n3((3))
+    n3 -->|1| n4((4))""",
+
+    "shortest-distances-from-source": """flowchart LR
+    s0((0)) -->|2| s1((1))
+    s1 -->|3| s2((2))
+    s0 -->|10| s3((3))""",
+
+    "course-prerequisites": """flowchart LR
+    c0((0)) --> c1((1))
+    c1 --> c2((2))""",
+
+    "course-schedule-ii": """flowchart LR
+    k0((0)) --> k1((1))
+    k1 --> k2((2))
+    k2 --> k3((3))""",
+
+    "clone-graph": """flowchart LR
+    g0((0)) --- g1((1))
+    g0 --- g2((2))
+    g1 --- g2""",
+
+    "word-ladder-transform": """flowchart LR
+    w1[hit] --> w2[hot]
+    w2 --> w3[dot]
+    w3 --> w4[dog]
+    w4 --> w5[cog]""",
+
+    "minimum-spanning-tree": """flowchart LR
+    m0((0)) ---|1| m1((1))
+    m1 ---|2| m2((2))
+    m2 ---|4| m3((3))
+    m0 -.-|3| m2""",
+
+    "flip-the-chain": """flowchart LR
+    l1((1)) --> l2((2))
+    l2 --> l3((3))
+    l3 --> l4((4))
+    l4 --> l5((5))""",
+
+    "merge-two-rails": """flowchart LR
+    a1((1)) --> a3((3))
+    a3 --> a5((5))
+    b2((2)) --> b4((4))
+    b4 --> b6((6))""",
+
+    "detect-cycle-list": """flowchart LR
+    c1((1)) --> c2((2))
+    c2 --> c3((3))
+    c3 --> c4((4))
+    c4 -->|back to 2| c2""",
+
+    "reverse-linked-list-k-group": """flowchart LR
+    k1((1)) --> k2((2))
+    k2 --> k3((3))
+    k3 --> k4((4))
+    k4 --> k5((5))""",
+}
+
 
 def seed() -> None:
     app = create_app()
@@ -2353,6 +2484,18 @@ def seed() -> None:
                 missing.append(slug)
                 continue
             problem.illustration = markup
+            problem.illustration_format = "html"
+            problem.illustration_source = None
+            updated += 1
+
+        for slug, source in MERMAID_ILLUSTRATIONS.items():
+            problem = Problem.query.filter_by(slug=slug).first()
+            if problem is None:
+                missing.append(slug)
+                continue
+            problem.illustration = ""
+            problem.illustration_format = "mermaid"
+            problem.illustration_source = source
             updated += 1
         db.session.commit()
         print(f"illustrations set: {updated}")
