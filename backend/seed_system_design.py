@@ -487,7 +487,68 @@ choreography:  order.created -> stock.reserved -> payment.ok
         ],
         "attributes": [("Atomicity", "Eventual, via compensation"), ("Styles", "Orchestration, choreography"), ("Requirement", "Idempotent steps"), ("vs 2PC", "Availability over isolation")],
     },
+    {
+        "category": "core-building-blocks",
+        "slug": "forward-proxy",
+        "name": "Forward Proxy",
+        "tagline": "Sits in front of clients, forwarding their requests outward and hiding who they are.",
+        "summary": "A client-configured intermediary for egress: policy, caching and a single controlled exit IP.",
+        "sections": [
+            ("What it is", "A forward proxy accepts requests **from clients** and makes them to the internet on the client's behalf, so the origin sees the proxy, not the user. Clients either configure it explicitly (PAC file, env var) or the network intercepts transparently.", "default"),
+            ("What it is used for", "Corporate egress control and logging, a stable outbound IP for allow-lists, caching for a whole network, blocking categories of sites, and rate-limiting outbound traffic from a fleet of servers.", "default"),
+            ("HTTPS and inspection", "For plain HTTP the proxy can read and cache everything. For HTTPS it normally just tunnels with `CONNECT` and sees only the hostname. Reading inside TLS requires installing a CA on the client (TLS interception) — powerful, and a serious compliance and trust decision.", "default"),
+            ("Follow-up questions", "**It goes down?** Run a pool behind a PAC file or an internal VIP; decide fail-open (direct egress) versus fail-closed (no egress) per environment.\n\n**Scaling?** Proxies are stateless for CONNECT tunnels; add instances and keep sticky nothing.\n\n**Is it a security risk?** It sees all egress metadata — lock down admin access and retention.", "default"),
+        ],
+        "mermaid": [
+            ("Clients egress through one controlled exit", "Origins see the proxy IP, not the client.",
+             """flowchart LR
+    C1[Client A] --> P[Forward proxy<br/>policy + cache]
+    C2[Client B] --> P
+    P -->|allow| I[Internet]
+    P -->|block| X[403]
+    I --> O[(Origin)]"""),
+        ],
+        "attributes": [("Direction", "Client → internet"), ("Configured by", "Client / PAC / network"), ("HTTPS", "CONNECT tunnel, optional inspection"), ("Use", "Egress control, cache, fixed IP")],
+    },
+    {
+        "category": "core-building-blocks",
+        "slug": "reverse-proxy",
+        "name": "Reverse Proxy",
+        "tagline": "Sits in front of your servers so clients talk to it as if it were the origin.",
+        "summary": "TLS termination, path routing, caching and compression in one tier — often nginx or Envoy.",
+        "sections": [
+            ("What it is", "A reverse proxy accepts requests **from the internet** and forwards them to internal upstreams. Clients only ever see the proxy's address, which lets you terminate TLS, hide topology and change backends without touching DNS.", "default"),
+            ("Responsibilities", "TLS termination and certificate rotation, routing by host/path, gzip/brotli compression, response caching, header injection (`X-Forwarded-For`), request buffering, retries to a healthy upstream, and WebSocket upgrade handling.", "default"),
+            ("Proxy vs load balancer vs gateway", "A **load balancer** spreads traffic across identical backends. A **reverse proxy** forwards and can terminate, cache and transform. An **API gateway** adds API policy (auth, quotas, versioning). In practice nginx or Envoy does all three in one tier.", "default"),
+            ("Follow-up questions", "**It is a single point of failure?** Two instances behind a floating IP or anycast, health-checked.\n\n**Global users?** Anycast to the nearest regional proxy tier, which then talks to a regional origin.\n\n**WebSockets and streaming?** Raise idle timeouts, disable buffering for streamed responses, and ensure the proxy supports upgrade.\n\n**DDoS?** The proxy is the natural place for connection limits and rate limits, but volumetric attacks need edge scrubbing upstream of it.", "default"),
+        ],
+        "mermaid": [
+            ("One public entry, many private upstreams", "TLS ends at the proxy; routing happens behind it.",
+             """flowchart LR
+    U[Clients] -->|HTTPS| RP[Reverse proxy<br/>TLS · route · cache]
+    RP --> S1[Orders]
+    RP --> S2[Static assets]
+    RP --> S3[WebSocket service]
+    RP -.->|X-Forwarded-For| S1"""),
+            ("Request lifecycle", "The extra hop buys termination, caching and retries.",
+             """sequenceDiagram
+    participant C as Client
+    participant R as Reverse proxy
+    participant U as Upstream
+    C->>R: TLS handshake
+    R->>R: route by path, check cache
+    alt cache hit
+        R-->>C: cached response
+    else cache miss
+        R->>U: HTTP (keep-alive pool)
+        U-->>R: response
+        R-->>C: response + cache headers
+    end"""),
+        ],
+        "attributes": [("Direction", "Internet → servers"), ("Common tools", "nginx, Envoy, HAProxy"), ("Does", "TLS, routing, cache, compression"), ("Must be", "Highly available")],
+    },
 ]
+
 
 CASE_CATEGORIES = [
     {
